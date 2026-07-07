@@ -15,6 +15,7 @@ export const Colors = {
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
   },
+  
   dark: {
     text: '#ffffff',
     background: '#000000',

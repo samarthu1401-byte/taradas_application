@@ -1,0 +1,104 @@
+import { useRouter } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
+import { Text, TouchableOpacity, View } from "react-native";
+
+import CustomerSchemeService from "../services/customerSchemeService";
+import SchemeService from "../services/schemeService";
+
+import { STRINGS } from "../constants/strings";
+import { globalStyles, THEME } from "../styles/themeStyles";
+import React from "react";
+
+export default function GoldSipCard() {
+  const router = useRouter();
+
+  const customerSchemes = CustomerSchemeService.getCustomerSchemes();
+
+  if (customerSchemes.length === 0) {
+    return null;
+  }
+
+  return (
+    <View style={{ marginBottom: 24 }}>
+      {/* Heading */}
+      <Text
+        style={[
+          globalStyles.cardLabel,
+          {
+            marginBottom: 16,
+            marginLeft: 2,
+          },
+        ]}
+      >
+        ACTIVE SCHEMES
+      </Text>
+
+      {customerSchemes.map((customerScheme) => {
+        const scheme = SchemeService.getSchemes().find(
+          (x) => x._id === customerScheme.scheme_id,
+        );
+
+        if (!scheme) return null;
+
+        return (
+          <TouchableOpacity
+            key={customerScheme._id}
+            style={[globalStyles.cardContainer, { marginBottom: 16 }]}
+            activeOpacity={0.9}
+            onPress={() =>
+              router.push({
+                pathname: "/wallet/scheme-detail",
+                params: {
+                  id: customerScheme._id,
+                },
+              })
+            }
+          >
+            {/* Existing Card Content */}
+
+            <View style={globalStyles.sipHeaderRow}>
+              <Text style={globalStyles.sipTitle}>{scheme.scheme_name}</Text>
+
+              <ChevronRight size={20} color={THEME.colors.goldPrimary} />
+            </View>
+
+            <View style={globalStyles.sipStatsRow}>
+              <View>
+                <Text style={globalStyles.sipStatLabel}>
+                  {STRINGS.home.invested}
+                </Text>
+
+                <Text style={globalStyles.sipStatValue}>
+                  ₹
+                  {(customerScheme.total_paid_amount ?? 0).toLocaleString(
+                    "en-IN",
+                  )}
+                </Text>
+              </View>
+
+              <View>
+                <Text style={globalStyles.sipStatLabel}>
+                  {STRINGS.home.goldEarned}
+                </Text>
+
+                <Text style={globalStyles.sipStatValue}>
+                  {(customerScheme.total_gold_grams ?? 0).toFixed(3)}g
+                </Text>
+              </View>
+
+              <View>
+                <Text style={globalStyles.sipStatLabel}>
+                  {STRINGS.home.monthlySip}
+                </Text>
+
+                <Text style={globalStyles.sipStatValue}>
+                  ₹{customerScheme.installment_amount.toLocaleString("en-IN")}
+                </Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
