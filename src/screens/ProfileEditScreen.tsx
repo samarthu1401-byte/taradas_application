@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { ScrollView, TextInput, TouchableOpacity, Text, View } from "react-native";
 import { authService } from "../services/authService";
 import { globalStyles, THEME } from "../styles/themeStyles";
+import React from "react";
 
 interface ProfileEditScreenProps {
   onBack?: () => void;

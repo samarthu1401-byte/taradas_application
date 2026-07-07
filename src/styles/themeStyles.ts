@@ -3,6 +3,8 @@ import { StyleSheet } from "react-native";
 // 1. Design Tokens (Single source of truth for colors & layout constants)
 export const THEME = {
   colors: {
+    // ...
+    surface: "#1A1A1A",
     background: "#0A0905", // Premium deep dark background
     cardBg: "#16130B", // Card background surface
     border: "#382F16", // Subtle gold-tinted borders
@@ -305,7 +307,13 @@ export const globalStyles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
-  container: { flex: 1, backgroundColor: "#f5f5f5" },
+  container: { flex: 1, backgroundColor: "#fff" },
+  password_container: {
+    flex: 1,
+    backgroundColor: THEME.colors.background, // Ensure this is #0F0F0F or your dark color
+    padding: 30,
+  },
+
   card: {
     backgroundColor: "#fff",
     padding: 20,
@@ -1266,7 +1274,20 @@ export const globalStyles = StyleSheet.create({
     marginVertical: 14,
   },
   // Add this rule inside the globalStyles object in src/styles/themeStyles.ts
-
+  // Add these to globalStyles in styles/themeStyles.ts
+  authCriteriaContainer: {
+    marginVertical: 24,
+    padding: 16,
+    backgroundColor: "#1A1A1A", // Dark card look
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#333",
+  },
+  criterionText: {
+    fontSize: 14,
+    marginVertical: 4,
+    fontWeight: "500",
+  },
   txIconBox: {
     width: 40,
     height: 40,
@@ -1274,6 +1295,44 @@ export const globalStyles = StyleSheet.create({
     backgroundColor: "#241F12", // Premium muted gold background for the icons
     justifyContent: "center",
     alignItems: "center",
+  },
+  // Inside styles/themeStyles.ts
+
+  emptyStateContainer: {
+    paddingVertical: 40,
+    paddingHorizontal: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: THEME.colors.cardBg,
+    borderRadius: 20, // More rounded for a modern look
+    marginTop: 15,
+    borderWidth: 1,
+    borderColor: THEME.colors.goldMuted,
+  },
+  emptyStateText: {
+    color: THEME.colors.white, // Increased contrast
+    fontSize: 16, // Bigger, more readable font
+    textAlign: "center",
+    marginTop: 16,
+    fontWeight: "500",
+  },
+  emptyStateSubText: {
+    color: THEME.colors.textMuted,
+    fontSize: 14,
+    textAlign: "center",
+    marginTop: 8,
+  },
+  createButton: {
+    marginTop: 24,
+    backgroundColor: THEME.colors.goldPrimary, // High-visibility action button
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+  },
+  createButtonText: {
+    color: THEME.colors.textDark, // Contrast for readability
+    fontSize: 15,
+    fontWeight: "bold",
   },
 });
 // Add this below your globalStyles object in themeStyles.ts
@@ -1310,6 +1369,7 @@ export const paymentStyles = StyleSheet.create({
     width: 50,
     alignItems: "center",
   },
+
   counterText: {
     color: THEME.colors.goldPrimary,
     fontSize: 20,
@@ -1329,6 +1389,114 @@ export const paymentStyles = StyleSheet.create({
   totalValue: {
     color: THEME.colors.goldPrimary,
     fontSize: 28,
+    fontWeight: "bold",
+  },
+});
+// Inside styles/themeStyles.ts
+
+export const profileStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: THEME.colors.background,
+  },
+  content: {
+    padding: 20,
+    paddingTop: 60,
+  },
+  header: {
+    alignItems: "center",
+    marginBottom: 40,
+  },
+  avatarContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#1A1A1A",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: THEME.colors.goldPrimary,
+  },
+  userName: {
+    color: THEME.colors.white,
+    fontSize: 22,
+    fontWeight: "bold",
+  },
+  userSubtitle: {
+    color: THEME.colors.textDark,
+    fontSize: 14,
+    marginTop: 4,
+  },
+  menuGroup: {
+    backgroundColor: "#1A1A1A",
+    borderRadius: 16,
+    padding: 8,
+  },
+  menuItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    padding: 16,
+  },
+  menuLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  menuText: {
+    color: THEME.colors.white,
+    fontSize: 16,
+  },
+  logoutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    marginTop: 40,
+    padding: 16,
+  },
+  logoutText: {
+    color: "#EF4444",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+});
+export const emptyStateStyles = StyleSheet.create({
+  container: {
+    paddingVertical: 40,
+    paddingHorizontal: 24,
+    alignItems: "center",
+    backgroundColor: THEME.colors.cardBg,
+    borderRadius: 20,
+    marginVertical: 15,
+    borderWidth: 1,
+    borderColor: THEME.colors.goldMuted,
+  },
+  title: {
+    color: THEME.colors.white,
+    fontSize: 18,
+    fontWeight: "600",
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  subtitle: {
+    color: THEME.colors.textDark,
+    fontSize: 14,
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  button: {
+    backgroundColor: THEME.colors.goldPrimary,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  buttonText: {
+    color: THEME.colors.background,
+    fontSize: 15,
     fontWeight: "bold",
   },
 });

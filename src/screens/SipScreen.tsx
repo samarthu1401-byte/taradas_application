@@ -1,43 +1,41 @@
+import React, { useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import SipActivePlanCard from "../components/SipActivePlanCard";
 import SipExplorePlans from "../components/SipExplorePlans";
 import { globalStyles, THEME } from "../styles/themeStyles";
-import React from "react";
 
 export default function SipScreen() {
+  const scrollRef = useRef<ScrollView>(null);
+  const [targetY, setTargetY] = useState(0);
+
   return (
     <ScrollView
+      ref={scrollRef}
       style={globalStyles.scrollView}
       contentContainerStyle={globalStyles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
-      {/* Screen Header Frame */}
       <View style={globalStyles.headerContainer}>
         <Text style={globalStyles.greetingText}>INVESTMENT</Text>
         <Text style={globalStyles.userNameText}>Gold Savings SIP</Text>
-        <Text
-          style={[
-            globalStyles.sipSubtitle,
-            { fontSize: 13, color: THEME.colors.goldMuted },
-          ]}
-        >
+        <Text style={[globalStyles.sipSubtitle, { fontSize: 13, color: THEME.colors.goldMuted }]}>
           Save monthly, accumulate gold, earn bonuses
         </Text>
       </View>
 
-      {/* Modular Layout Content Blocks */}
-      <Text style={[globalStyles.cardLabel, { marginBottom: 12 }]}>
+      <Text style={[globalStyles.cardLabel, { marginBottom: 12, paddingHorizontal: 20 }]}>
         YOUR ACTIVE PLAN
       </Text>
-      <SipActivePlanCard />
-      {/* <SipPaymentHistory /> */}
 
-      {/* <Text style={[globalStyles.cardLabel, { marginBottom: 12 }]}>
-        PAY JUNE INSTALMENT
-      </Text>
-      <SipCheckoutSelector /> */}
+      {/* Pass the scroll function to the child */}
+      <SipActivePlanCard 
+        onExplorePress={() => scrollRef.current?.scrollTo({ y: targetY, animated: true })} 
+      />
 
-      <SipExplorePlans />
+      {/* The onLayout event captures the exact scroll position */}
+      <View onLayout={(event) => setTargetY(event.nativeEvent.layout.y)}>
+        <SipExplorePlans />
+      </View>
     </ScrollView>
   );
 }

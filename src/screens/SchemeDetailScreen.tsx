@@ -60,7 +60,6 @@ export default function SchemeDetailScreen({
       contentContainerStyle={globalStyles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
       <View
         style={[
           globalStyles.headerContainer,
@@ -83,7 +82,6 @@ export default function SchemeDetailScreen({
           </Text>
         </View>
       </View>
-      {/* Main Balance Card */}
       <View style={[globalStyles.detailHeaderBox, { position: "relative" }]}>
         <Text style={[globalStyles.greetingText, { letterSpacing: 1 }]}>
           {scheme.scheme_name.toUpperCase()}
@@ -212,7 +210,7 @@ export default function SchemeDetailScreen({
           </View>
         )}
       </View>
-      <SipPaymentHistory customerSchemeId={customerScheme._id} />{" "}
+      <SipPaymentHistory customerSchemeId={customerScheme._id} />
     </ScrollView>
   );
 }

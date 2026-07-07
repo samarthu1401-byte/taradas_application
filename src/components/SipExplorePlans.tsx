@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { Check } from "lucide-react-native";
+import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { STRINGS } from "../constants/strings";
 import SchemeService from "../services/schemeService";
@@ -22,7 +23,7 @@ export default function SipExplorePlans() {
 
       {plans.map((plan) => (
         <TouchableOpacity
-          key={plan.id}
+          key={plan._id}
           style={[globalStyles.cardContainer, { padding: 20 }]}
           activeOpacity={0.8}
           onPress={() =>

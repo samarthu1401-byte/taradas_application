@@ -1,23 +1,34 @@
+import React from "react";
 import { useRouter } from "expo-router";
 import { Text, TouchableOpacity, View } from "react-native";
-
+import { ArrowRight, Wallet } from "lucide-react-native";
+import { STRINGS } from "../constants/strings";
+import { globalStyles, THEME, emptyStateStyles } from "../styles/themeStyles";
 import CustomerSchemeService from "../services/customerSchemeService";
 import SchemeService from "../services/schemeService";
 
-import { STRINGS } from "../constants/strings";
-import { globalStyles } from "../styles/themeStyles";
-import React from "react";
+interface SipActivePlanCardProps {
+  onExplorePress: () => void;
+}
 
-export default function SipActivePlanCard() {
+export default function SipActivePlanCard({ onExplorePress }: SipActivePlanCardProps) {
   const router = useRouter();
-
-  const customerSchemes =
-    CustomerSchemeService.getCustomerSchemes();
+  const customerSchemes = CustomerSchemeService.getCustomerSchemes();
 
   if (customerSchemes.length === 0) {
-    return null;
+    return (
+      <View style={emptyStateStyles.container}>
+        <Wallet size={48} color={THEME.colors.goldPrimary} strokeWidth={1} style={{ marginBottom: 15 }} />
+        <Text style={emptyStateStyles.title}>Start your first gold scheme today!</Text>
+        <Text style={emptyStateStyles.subtitle}>You can explore our gold savings schemes below.</Text>
+        
+        <TouchableOpacity style={emptyStateStyles.button} onPress={onExplorePress}>
+          <Text style={emptyStateStyles.buttonText}>Explore Schemes</Text>
+          <ArrowRight size={16} color={THEME.colors.background} />
+        </TouchableOpacity>
+      </View>
+    );
   }
-
   return (
     <>
       {customerSchemes.map((customerScheme) => {

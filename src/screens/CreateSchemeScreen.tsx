@@ -13,8 +13,8 @@ import {
 } from "react-native";
 
 import { Check } from "lucide-react-native";
-import CustomerSchemeService from "../services/customerSchemeService";
 import React from "react";
+import CustomerSchemeService from "../services/customerSchemeService";
 interface GoldScheme {
   _id: string;
   scheme_name: string;
@@ -94,7 +94,6 @@ export default function CreateSchemeScreen() {
   };
   return (
     <View style={styles.container}>
-      {/* 1. Integrated Header with Back Button */}
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => router.back()}
@@ -103,14 +102,13 @@ export default function CreateSchemeScreen() {
           <ArrowLeft color="#E5C185" size={24} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Enroll Scheme</Text>
-        <View style={{ width: 24 }} /> {/* Spacer for alignment */}
+        <View style={{ width: 24 }} />
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* 2. Unified Scheme Card */}
         <View style={styles.infoCard}>
           <Text style={styles.label}>Scheme Name</Text>
           <Text style={styles.value}>{selectedScheme.scheme_name}</Text>
@@ -233,7 +231,7 @@ export default function CreateSchemeScreen() {
 
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Tenure</Text>
-              {selectedScheme.total_installments} Months
+
               <Text style={styles.summaryValue}>{"12 Months"}</Text>
             </View>
 

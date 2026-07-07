@@ -1,37 +1,26 @@
-import { View, Text, TouchableOpacity } from "react-native";
-import { useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage"; // Make sure this is installed
 import { signOut } from "aws-amplify/auth";
-import { globalStyles, THEME } from "../../styles/themeStyles";
+import { useRouter } from "expo-router";
+import React from "react";
+import ProfileScreen from "../../screens/ProfileScreen";
 
-export default function ProfileHub() {
+export default function ProfileRoute() {
   const router = useRouter();
 
   const handleSignOut = async () => {
     try {
-      await signOut();
-      // Handle your auth state reset here
+      await AsyncStorage.clear();
+      await signOut({ global: true });
     } catch (error) {
       console.error("Sign out error", error);
     }
   };
 
   return (
-    <View style={globalStyles.safeArea}>
-      <Text style={globalStyles.greetingText}>My Profile</Text>
-      
-      <TouchableOpacity 
-        style={globalStyles.outlineButton} 
-        onPress={() => router.push("/profile-edit")} // Navigates to the slide-in screen
-      >
-        <Text>Edit Profile Details</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity 
-        style={[globalStyles.glowButton, { marginTop: 20 }]} 
-        onPress={handleSignOut}
-      >
-        <Text style={globalStyles.glowButtonText}>Sign Out</Text>
-      </TouchableOpacity>
-    </View>
+    <ProfileScreen
+      userName="John Doe" // Replace with your actual user state
+      onEditProfile={() => router.push("/profile-edit")}
+      onSignOut={handleSignOut}
+    />
   );
 }

@@ -5,6 +5,20 @@ import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
 import CustomerSchemeService from "../services/customerSchemeService";
 import { globalStyles, THEME } from "../styles/themeStyles";
+interface Transaction {
+  _id: string;
+  customer_scheme_id: string;
+  customer_id: string;
+  razorpay_order_id: string;
+  razorpay_payment_id?: string;
+  razorpay_signature?: string;
+  amount: number;
+  payment_status: string;
+  installments_covered: number;
+  createdAt: string;
+  updatedAt: string;
+  scheme_name?: string;
+}
 
 interface Props {
   customerSchemeId: string;
@@ -12,7 +26,7 @@ interface Props {
 
 export default function SipPaymentHistory({ customerSchemeId }: Props) {
   const router = useRouter();
-  const [transactions, setTransactions] = useState([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

@@ -1,50 +1,45 @@
-// src/screens/PasswordScreen.tsx
-import { useState } from "react";
+import React, { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import CustomInput from "../components/CustomInput";
-import { globalStyles } from "../styles/themeStyles";
-// Add this at the very top of the file
 import AuthBackButton from "../components/AuthBackButton";
+import CustomInput from "../components/CustomInput";
 import { authService } from "../services/authService";
-import React from "react";
+import { globalStyles, THEME } from "../styles/themeStyles"; // Ensure THEME is imported
 
 export default function PasswordScreen({
   onRegisterSuccess,
   email,
   onBack,
-}: {
-onRegisterSuccess: (pwd: string) => void; // Required
-  email: string;
-  onBack: () => void; // Add this
-}) {
+}: any) {
   const [password, setPassword] = useState("");
   const [rePassword, setRePassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  // Criteria validation
-  const isValidLength = password.length >= 8;
-  const hasUpperCase = /[A-Z]/.test(password);
-  const hasNumber = /\d/.test(password);
-  const isMatch = password === rePassword && password !== "";
+  const criteria = [
+    { label: "At least 8 characters", met: password.length >= 8 },
+    { label: "One uppercase letter", met: /[A-Z]/.test(password) },
+    { label: "One number", met: /\d/.test(password) },
+    {
+      label: "Passwords match",
+      met: password === rePassword && password !== "",
+    },
+  ];
 
   const handleRegister = async () => {
-    if (!isValidLength || !hasUpperCase || !hasNumber) {
-      return Alert.alert("Weak Password", "Please meet all security criteria.");
-    }
-    if (!isMatch) {
-      return Alert.alert("Mismatch", "Passwords do not match.");
+    if (criteria.some((c) => !c.met)) {
+      return Alert.alert(
+        "Security Check",
+        "Please ensure your password meets all requirements.",
+      );
     }
 
     setIsLoading(true);
     try {
-      // Trigger Amplify Registration
-      // authService.registerWithCognito is your existing service function
       await authService.registerWithCognito(email, password);
       onRegisterSuccess(password);
     } catch (error: any) {
@@ -55,47 +50,62 @@ onRegisterSuccess: (pwd: string) => void; // Required
   };
 
   return (
-    <View style={globalStyles.container}>
+    <View style={globalStyles.password_container}>
       <AuthBackButton onPress={onBack} />
-      <Text style={globalStyles.sectionTitle}>CREATE PASSWORD</Text>
+
+      <Text
+        style={[
+          globalStyles.sectionTitle,
+          { marginBottom: 30, color: THEME.colors.goldPrimary },
+        ]}
+      >
+        CREATE PASSWORD
+      </Text>
 
       <CustomInput
         label="PASSWORD"
         value={password}
         onChangeText={setPassword}
-        placeholder=""
         isPassword
+        placeholder={""}
       />
       <CustomInput
         label="RE-ENTER PASSWORD"
         value={rePassword}
-        placeholder=""
         onChangeText={setRePassword}
         isPassword
+        placeholder={""}
       />
 
-      <View style={{ marginVertical: 20 }}>
-        <Text style={{ color: isValidLength ? "green" : "red" }}>
-          • At least 8 characters
-        </Text>
-        <Text style={{ color: hasUpperCase ? "green" : "red" }}>
-          • One uppercase letter
-        </Text>
-        <Text style={{ color: hasNumber ? "green" : "red" }}>• One number</Text>
-        <Text style={{ color: isMatch ? "green" : "red" }}>
-          • Passwords match
-        </Text>
+      {/* Aesthetic Criteria Box */}
+      <View style={globalStyles.authCriteriaContainer}>
+        {criteria.map((item, index) => (
+          <Text
+            key={index}
+            style={[
+              globalStyles.criterionText,
+              {
+                color: item.met ? THEME.colors.success : THEME.colors.textDark,
+              },
+            ]}
+          >
+            • {item.label}
+          </Text>
+        ))}
       </View>
 
       <TouchableOpacity
-        style={globalStyles.glowButton}
+        style={[
+          globalStyles.glowButton,
+          { opacity: criteria.every((c) => c.met) ? 1 : 0.6 },
+        ]}
         onPress={handleRegister}
-        disabled={isLoading || !isMatch}
+        disabled={isLoading || !criteria.every((c) => c.met)}
       >
         {isLoading ? (
-          <ActivityIndicator color="white" />
+          <ActivityIndicator color={THEME.colors.background} />
         ) : (
-          <Text style={globalStyles.glowButtonText}>REGISTER</Text>
+          <Text style={globalStyles.glowButtonText}>COMPLETE REGISTRATION</Text>
         )}
       </TouchableOpacity>
     </View>

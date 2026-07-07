@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { Coins, Home, TrendingUp, User, Wallet } from "lucide-react-native";
+import React from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context"; // 1. Import the hook
 import { globalStyles, THEME } from "../../styles/themeStyles";
 
@@ -70,15 +71,6 @@ export default function TabsLayout() {
           ),
         }}
       />
-     {/* <Tabs.Screen
-  name="settings"
-  options={{
-    title: "Settings",
-    tabBarIcon: ({ color, size }) => (
-      <User size={size} color={color} strokeWidth={2} /> // Or use <Settings />
-    ),
-  }}
-/> */}
     </Tabs>
   );
 }

@@ -13,12 +13,13 @@ import CreateMpinScreen from "../screens/CreateMpinScreen";
 import LoginScreen from "../screens/LoginScreen";
 import MpinScreen from "../screens/MpinScreen";
 
+import { Hub } from "aws-amplify/utils";
+import React from "react";
 import OtpScreen from "../screens/OtpScreen";
 import PasswordScreen from "../screens/PasswordScreen"; // Import your new screens
 import SignupScreen from "../screens/SignupScreen";
 import WelcomeScreen from "../screens/WelcomeScreen";
 import { globalStyles, THEME } from "../styles/themeStyles";
-import React from "react";
 // 2. Import your config file
 
 type AuthState =
@@ -52,6 +53,14 @@ export default function RootLayout() {
   };
   useEffect(() => {
     checkUserSession();
+  }, []);
+  useEffect(() => {
+    const hubListener = Hub.listen("auth", (data) => {
+      if (data.payload.event === "signedOut") {
+        setAuthState("welcome");
+      }
+    });
+    return () => hubListener(); // Cleanup
   }, []);
   const handleBack = () => {
     setSignupStep((prev) => Math.max(prev - 1, 1));

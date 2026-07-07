@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { STRINGS } from "../constants/strings";
 import { globalStyles, THEME } from "../styles/themeStyles";
+import { Crown } from "lucide-react-native";
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
