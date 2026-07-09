@@ -1,10 +1,9 @@
 import { CheckCircle2, Delete, Fingerprint } from "lucide-react-native";
+import CustomerSchemeService from "../services/customerSchemeService";
 import GoldRateService from "../services/goldRateService";
 import SchemeService from "../services/schemeService";
-import CustomerSchemeService from "../services/customerSchemeService";
 
-
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Text,
@@ -16,7 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { STRINGS } from "../constants/strings";
 import { authService } from "../services/authService";
 import { globalStyles, THEME } from "../styles/themeStyles";
-import React from "react";
 
 interface MpinScreenProps {
   onUnlock: () => void;
@@ -47,8 +45,8 @@ export default function MpinScreen({ onUnlock }: MpinScreenProps) {
       if (result && result.success) {
         await GoldRateService.loadGoldRates();
         await SchemeService.loadSchemes();
-        await  CustomerSchemeService.loadCustomerSchemes(),
-
+        (await CustomerSchemeService.loadCustomerSchemes(),
+          await CustomerSchemeService.loadUser());
 
         setIsSuccess(true);
         setTimeout(onUnlock, 800);

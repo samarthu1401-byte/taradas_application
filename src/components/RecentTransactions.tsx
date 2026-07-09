@@ -110,8 +110,12 @@ export default function RecentTransactions() {
                     pathname: "/wallet/transaction-detail",
                     params: {
                       id: tx._id,
+                      schemeName: tx.scheme_name,
+                      date: tx.createdAt,
                       amount: tx.amount.toString(),
                       status: tx.payment_status,
+                      orderId: tx.razorpay_order_id,
+                      installmentsCovered: tx.installments_covered?.toString(),
                     },
                   })
                 }

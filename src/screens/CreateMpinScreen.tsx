@@ -1,5 +1,5 @@
 import { Delete, Fingerprint } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Text,
@@ -10,7 +10,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authService } from "../services/authService";
 import { globalStyles, THEME } from "../styles/themeStyles";
-import React from "react";
 
 interface CreateMpinScreenProps {
   onSuccess: () => void;
@@ -98,13 +97,46 @@ export default function CreateMpinScreen({ onSuccess }: CreateMpinScreenProps) {
         <Text
           style={[
             globalStyles.cardLabel,
-            { marginBottom: 20, textAlign: "center" },
+            {
+              marginBottom: isConfirming ? 10 : 20,
+              textAlign: "center",
+            },
           ]}
         >
           {isConfirming
-            ? "Re-enter the MPIN to verify."
-            : "Use this 6-digit code for secure login."}
+            ? "Confirm the 6-digit MPIN you just created."
+            : "Create a secure 6-digit MPIN for quick login."}
         </Text>
+        {isConfirming && !loading && (
+          <TouchableOpacity
+            style={{
+              marginBottom: 20,
+              borderWidth: 1,
+              borderColor: THEME.colors.goldPrimary,
+              borderRadius: 12,
+              paddingVertical: 12,
+              paddingHorizontal: 20,
+              alignItems: "center",
+              alignSelf: "center",
+            }}
+            onPress={() => {
+              setFirstPin("");
+              setPin("");
+              setIsConfirming(false);
+              setError(false);
+            }}
+          >
+            <Text
+              style={{
+                color: THEME.colors.goldPrimary,
+                fontWeight: "700",
+                fontSize: 15,
+              }}
+            >
+              Reset MPIN
+            </Text>
+          </TouchableOpacity>
+        )}
 
         <View style={{ height: 24, marginBottom: 10 }}>
           {loading ? (
@@ -119,6 +151,20 @@ export default function CreateMpinScreen({ onSuccess }: CreateMpinScreenProps) {
             </Text>
           )}
         </View>
+        {!isConfirming && (
+          <Text
+            style={{
+              color: THEME.colors.goldPrimary,
+              fontSize: 30,
+              fontWeight: "700",
+              letterSpacing: 16,
+              marginBottom: 16,
+              minHeight: 40,
+            }}
+          >
+            {pin}
+          </Text>
+        )}
 
         <View style={globalStyles.pinDotContainer}>
           {[...Array(PIN_LENGTH)].map((_, i) => (

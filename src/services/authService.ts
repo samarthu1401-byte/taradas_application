@@ -1,24 +1,41 @@
 import { generateClient } from "aws-amplify/api";
-import { confirmSignUp, signIn, signUp } from "aws-amplify/auth";
-import { getCurrentUser } from 'aws-amplify/auth';
+import {
+  confirmSignUp,
+  getCurrentUser,
+  signIn,
+  signUp,
+} from "aws-amplify/auth";
 
 // Private memory space for the password
 let pendingPassword = "";
-
 const signUpUserMutation = `
-  mutation SignUpUser(
-    $name: String!, $email: AWSEmail!, $dob: AWSDate!,
-    $phoneNumber: AWSPhone!, $address: String!, $city: String!,
-    $pincode: String!, $aadharcardNo: String!, $pancardNo: String!
+mutation SignUpUser(
+  $userId: String,
+  $name: String!,
+  $email: AWSEmail!,
+  $dob: AWSDate!,
+  $phoneNumber: AWSPhone!,
+  $address: String!,
+  $city: String!,
+  $pincode: String!,
+  $aadharcardNo: String!,
+  $pancardNo: String!
+) {
+  signUpUser(
+    userId: $userId,
+    name: $name,
+    email: $email,
+    dob: $dob,
+    phoneNumber: $phoneNumber,
+    address: $address,
+    city: $city,
+    pincode: $pincode,
+    aadharcardNo: $aadharcardNo,
+    pancardNo: $pancardNo
   ) {
-    signUpUser(
-      name: $name, email: $email, dob: $dob,
-      phoneNumber: $phoneNumber, address: $address, city: $city,
-      pincode: $pincode, aadharcardNo: $aadharcardNo, pancardNo: $pancardNo
-    ) {
-      userId
-    }
+    userId
   }
+}
 `;
 
 export const authService = {
@@ -94,9 +111,16 @@ export const authService = {
     );
     try {
       const client = generateClient();
+      const user = await getCurrentUser();
+
+      const variables = {
+        ...profileData,
+        userId: user.userId,
+      };
+
       const response = await client.graphql({
         query: signUpUserMutation,
-        variables: profileData,
+        variables,
         authMode: "userPool",
       });
       console.log("GraphQL response:", JSON.stringify(response, null, 2));
@@ -120,14 +144,16 @@ export const authService = {
     if (signInOutput.isSignedIn) {
       return signInOutput;
     } else {
-      throw new Error(`Challenge required: ${signInOutput.nextStep.signInStep}`);
+      throw new Error(
+        `Challenge required: ${signInOutput.nextStep.signInStep}`,
+      );
     }
   },
   manageMPIN: async (action: "VERIFY" | "UPDATE", mpin: string) => {
     try {
       const { userId } = await getCurrentUser();
       const client = generateClient();
-      
+
       const response = await client.graphql({
         query: `mutation ManageMPIN($action: String!, $userId: ID!, $mpin: String!) {
           manage_mpin(action: $action, userId: $userId, mpin: $mpin) {
@@ -144,5 +170,5 @@ export const authService = {
       console.error("MPIN Service Error:", err);
       throw err;
     }
-  }
+  },
 };

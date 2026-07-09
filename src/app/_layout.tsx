@@ -41,7 +41,7 @@ export default function RootLayout() {
   const checkUserSession = async () => {
     try {
       // Check if we have a user AND if the session is valid
-      await getCurrentUser();
+      console.log(await getCurrentUser());
       await fetchAuthSession(); // This will force a refresh/validation check
 
       setAuthState("mpin");
@@ -147,7 +147,7 @@ export default function RootLayout() {
             onSuccess={async () => {
               // Implement your hashing/encryption + API save here
               // await saveMpinToVault(mpin);
-              setAuthState("welcome");
+              setAuthState("mpin");
             }}
           />
         )}

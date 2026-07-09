@@ -17,6 +17,7 @@ import { StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import WalletScreen from "../../screens/WalletScreen";
 import { globalStyles, THEME } from "../../styles/themeStyles";
+import React from "react";
 
 export default function GoldRateTab() {
   return (

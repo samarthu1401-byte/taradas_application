@@ -117,6 +117,7 @@ export const globalStyles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: "#1C180E",
+    marginHorizontal: 8,
   },
   keypadButtonText: {
     color: THEME.colors.white,
@@ -943,12 +944,13 @@ export const globalStyles = StyleSheet.create({
     marginBottom: 24,
   },
   chartContainer: {
-    height: 140,
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    paddingTop: 10,
     paddingHorizontal: 4,
+    height: 220, // was 180
+    paddingTop: 55, // reserve space for price labels
+    paddingBottom: 20, // reserve space for dates
   },
   chartBarWrapper: {
     alignItems: "center",
@@ -1499,4 +1501,118 @@ export const emptyStateStyles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "bold",
   },
+});
+// styles/accountStyles.ts
+
+export const accountStyles = StyleSheet.create({
+  // Background/Container
+  screenContainer: {
+    flex: 1,
+    backgroundColor: THEME.colors.background, // Ensure this matches your #0F0F0F
+    padding: 20,
+  },
+
+  // Header
+  headerContainer: {
+    backgroundColor: THEME.colors.cardBg,
+    padding: 24,
+    borderRadius: 20,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: "#262626", // Subtle border for depth
+  },
+  userName: {
+    color: THEME.colors.white,
+    fontSize: 24,
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  userId: {
+    color: THEME.colors.goldMuted,
+    fontSize: 13,
+    letterSpacing: 0.5,
+    marginBottom: 16,
+  },
+  kycRow: { flexDirection: "row", gap: 20, marginBottom: 8 },
+  kycLabel: { color: THEME.colors.textDark, fontSize: 12 },
+  phone: { color: THEME.colors.goldPrimary, fontSize: 14, fontWeight: "600" },
+
+  // Summary Grid
+  grid: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  box: {
+    backgroundColor: THEME.colors.cardBg,
+    padding: 16,
+    borderRadius: 16,
+    flex: 0.31,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#262626",
+  },
+  label: {
+    color: THEME.colors.textDark,
+    fontSize: 11,
+    textTransform: "uppercase",
+  },
+  value: {
+    color: THEME.colors.white,
+    fontSize: 15,
+    fontWeight: "700",
+    marginTop: 8,
+  },
+
+  // Referral Card
+  referralCard: {
+    backgroundColor: THEME.colors.goldMuted,
+    padding: 24,
+    borderRadius: 20,
+    marginBottom: 20,
+  },
+  referralTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#000",
+    marginBottom: 6,
+  },
+  referralDesc: {
+    fontSize: 13,
+    color: "#333",
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  pageTitle: {
+    color: THEME.colors.goldPrimary, // Matches your gold theme
+    fontSize: 15,
+    fontWeight: "800",
+    letterSpacing: 1.5,
+    marginBottom: 10,
+    textTransform: "uppercase",
+  },
+  sectionTitle: {
+    color: THEME.colors.white,
+    fontSize: 18,
+    fontWeight: "700",
+    marginTop: 25,
+    marginBottom: 15,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    alignSelf: "flex-start",
+    marginBottom: 10,
+  },
+  activeBadge: { backgroundColor: "#166534" }, // Dark green
+  maturedBadge: { backgroundColor: "#374151" }, // Dark gray
+  badgeText: { fontSize: 10, fontWeight: "700", color: THEME.colors.white },
+  referralButton: {
+    backgroundColor: "#000",
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  referralBtnText: { color: THEME.colors.goldPrimary, fontWeight: "700" },
 });

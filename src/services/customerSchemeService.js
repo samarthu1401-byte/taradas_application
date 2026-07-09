@@ -7,6 +7,7 @@ import {
   getCustomerSchemes,
   getSchemeTransactions,
   getTop10Transactions,
+  getUser,
 } from "../graphql/queries";
 import SchemeService from "./schemeService";
 
@@ -16,6 +17,7 @@ class CustomerSchemeService {
     this.topTransactions = [];
     this.allTransactions = [];
     this.schemeTransactions = {}; // <-- Missing
+    this.user = null;
   }
   mapTransactionsWithSchemeName(transactions) {
     const customerSchemeMap = new Map(
@@ -44,6 +46,75 @@ class CustomerSchemeService {
         gold_carat: customerScheme?.gold_carat,
       };
     });
+  }
+  getUser() {
+    return this.user;
+  }
+  async loadUser() {
+    try {
+      const client = generateClient();
+
+      const cognitoUser = await getCurrentUser();
+
+      // Ensure schemes are loaded
+      // if (this.customerSchemes.length === 0) {
+      //   await this.loadCustomerSchemes();
+      // }
+
+      const response = await client.graphql({
+        query: getUser,
+        variables: {
+          userId: cognitoUser.userId,
+        },
+      });
+
+      const user = response.data.getUser;
+
+      const activeSchemes = this.customerSchemes.filter(
+        (scheme) => scheme.status === "ACTIVE",
+      );
+
+      const inactiveSchemes = this.customerSchemes.filter(
+        (scheme) => scheme.status !== "ACTIVE",
+      );
+
+      const calculateStats = (schemes) => ({
+        plans: schemes.length,
+        goldAccumulated: schemes.reduce(
+          (sum, scheme) => sum + (scheme.total_gold_grams ?? 0),
+          0,
+        ),
+        totalInvested: schemes.reduce(
+          (sum, scheme) => sum + (scheme.total_paid_amount ?? 0),
+          0,
+        ),
+      });
+
+      const activeStats = calculateStats(activeSchemes);
+      const inactiveStats = calculateStats(inactiveSchemes);
+
+      this.user = {
+        ...user,
+
+        statistics: {
+          active: activeStats,
+          inactive: inactiveStats,
+
+          overall: {
+            plans: activeStats.plans + inactiveStats.plans,
+            goldAccumulated:
+              activeStats.goldAccumulated + inactiveStats.goldAccumulated,
+            totalInvested:
+              activeStats.totalInvested + inactiveStats.totalInvested,
+          },
+        },
+      };
+
+      return this.user;
+    } catch (error) {
+      console.error("Failed to fetch user", error);
+      throw error;
+    }
   }
   async loadTop10Transactions() {
     try {
@@ -200,6 +271,10 @@ class CustomerSchemeService {
 
   clear() {
     this.customerSchemes = [];
+    this.topTransactions = [];
+    this.allTransactions = [];
+    this.schemeTransactions = {};
+    this.user = null;
   }
 }
 
