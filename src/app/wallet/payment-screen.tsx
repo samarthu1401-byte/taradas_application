@@ -1,15 +1,15 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import PaymentScreen from "../../screens/PaymentScreen";
 import React from "react";
+import RouteErrorState from "../../components/RouteErrorState";
 
 export default function PaymentRoute() {
   const router = useRouter();
-  const { scheme } = useLocalSearchParams();
+  const { scheme } = useLocalSearchParams<{ scheme?: string | string[] }>();
 
-  // If no data, just go back
-  if (!scheme) return null;
-
-  const schemeData = JSON.parse(scheme as string);
+  let schemeData;
+  try { schemeData = scheme ? JSON.parse(Array.isArray(scheme) ? scheme[0] : scheme) : null; } catch { schemeData = null; }
+  if (!schemeData) return <RouteErrorState title="Payment unavailable" onBack={() => router.back()} />;
 
   return (
     <PaymentScreen

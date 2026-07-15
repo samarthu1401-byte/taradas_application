@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { CheckCircle2, Clock, XCircle } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
 import CustomerSchemeService from "../services/customerSchemeService";
@@ -28,13 +28,12 @@ export default function SipPaymentHistory({ customerSchemeId }: Props) {
   const router = useRouter();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadTransactions();
-  }, [customerSchemeId]);
-  const loadTransactions = async () => {
+  const loadTransactions = useCallback(async () => {
     try {
       setLoading(true);
+      setError("");
 
       const data =
         await CustomerSchemeService.loadSchemeTransactions(customerSchemeId);
@@ -42,10 +41,14 @@ export default function SipPaymentHistory({ customerSchemeId }: Props) {
       setTransactions(data);
     } catch (err) {
       console.error(err);
+      setError("Unable to load payment history.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [customerSchemeId]);
+  useEffect(() => {
+    void loadTransactions();
+  }, [loadTransactions]);
   if (loading) {
     return (
       <View style={globalStyles.txSectionContainer}>
@@ -62,6 +65,7 @@ export default function SipPaymentHistory({ customerSchemeId }: Props) {
       </View>
     );
   }
+  if (error) return <View style={globalStyles.txSectionContainer}><Text style={globalStyles.cardLabel}>PAYMENT HISTORY</Text><Text style={{ color: THEME.colors.error, textAlign: "center", marginTop: 20 }}>{error}</Text><TouchableOpacity onPress={() => void loadTransactions()}><Text style={{ color: THEME.colors.goldPrimary, textAlign: "center", marginTop: 12, fontWeight: "800" }}>RETRY</Text></TouchableOpacity></View>;
   if (!loading && transactions.length === 0) {
     return (
       <View style={globalStyles.txSectionContainer}>

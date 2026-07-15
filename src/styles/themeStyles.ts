@@ -55,6 +55,39 @@ export const globalStyles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
   },
+  authShell: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  authCard: {
+    backgroundColor: "#12100A",
+    borderWidth: 1,
+    borderColor: "#211C10",
+    borderRadius: 28,
+    paddingHorizontal: 18,
+    paddingVertical: 22,
+    shadowColor: "#000",
+    shadowOpacity: 0.32,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 8,
+  },
+  authMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginBottom: 22,
+  },
+  authHintText: {
+    color: THEME.colors.textMuted,
+    fontSize: 12,
+    textAlign: "center",
+    lineHeight: 18,
+    marginBottom: 18,
+  },
   headerContainer: {
     marginVertical: 16,
   },
@@ -293,6 +326,20 @@ export const globalStyles = StyleSheet.create({
   },
   glowButtonTextDisabled: {
     color: "#6B634B", // Muted text
+  },
+  secondaryPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#2A2315",
+    backgroundColor: "#11100A",
+  },
+  secondaryPillText: {
+    color: THEME.colors.goldPrimary,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.8,
   },
   validationContainer: {
     backgroundColor: "#13110C",

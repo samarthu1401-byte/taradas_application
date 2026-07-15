@@ -55,9 +55,9 @@ export const STRINGS = {
   sip: {
     headerTop: "INVESTMENT",
     headerMain: "Gold Savings SIP",
-    headerSub: "Save monthly, accumulate gold, earn bonuses",
+    headerSub: "Save on your schedule and accumulate gold",
     activePlanLabel: "YOUR ACTIVE PLAN",
-    monthly: "MONTHLY",
+    monthly: "FREQUENCY",
     sipAmountText: "SIP amount",
     accumulated: "ACCUMULATED",
     ofGoldText: "of gold",
@@ -69,7 +69,6 @@ export const STRINGS = {
     payInstalmentLabel: "PAY JUNE INSTALMENT",
     choosePaymentLabel: "CHOOSE PAYMENT METHOD",
     explorePlansLabel: "EXPLORE PLANS",
-    startNewPlanBtn: "+ START A NEW SIP PLAN",
   },
   auth: {
     welcomeBack: "Welcome back",
@@ -135,10 +134,10 @@ export const STRINGS = {
   paymentScreen: {
     headerTitle: "Pay Installment",
     schemeLabel: "Scheme Name",
-    amountLabel: "Monthly Installment",
-    counterLabel: "Select Number of Months",
+    amountLabel: "Installment Amount",
+    counterLabel: "Installment",
     totalLabel: "Total Payable",
-    payButton: "PAY ₹",
+    payButton: "PAY",
   },
   // Add this inside your STRINGS object in src/constants/strings.ts
   welcome: {
@@ -191,16 +190,16 @@ export const STRINGS = {
     headerTitle: "Scheme Information",
     aboutTitle: "ABOUT THIS PLAN",
     aboutDescription:
-      "This plan allows you to accumulate gold systematically through fixed monthly installments. At the end of the tenure, you can redeem your accumulated gold weight for 100% pure jewelry or coins with zero extra cost on the final month.",
+      "Accumulate gold through scheduled installments using the rate applicable when each payment is confirmed.",
 
     // NEW: The No-Brainer Example
     exampleTitle: "HOW IT WORKS (EXAMPLE)",
     exampleStep1Label: "You invest monthly:",
-    exampleStep1Value: "₹5,000 × 11 months",
+    exampleStep1Value: "Scheme installment",
     exampleTotalPaidLabel: "Total you pay:",
     exampleTotalPaidValue: "₹55,000",
-    exampleBonusLabel: "We add (12th Month):",
-    exampleBonusValue: "+ ₹5,000 FREE",
+    exampleBonusLabel: "Number of installments:",
+    exampleBonusValue: "As per scheme",
     exampleResultLabel: "Total Gold Value You Get:",
     exampleResultValue: "₹60,000",
 

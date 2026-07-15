@@ -1,12 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Info, Settings } from "lucide-react-native";
-import React from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ArrowLeft, Info } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import SipPaymentHistory from "../components/SipPaymentHistory";
 import { STRINGS } from "../constants/strings";
 import CustomerSchemeService from "../services/customerSchemeService";
 import SchemeService from "../services/schemeService";
 import { globalStyles, THEME } from "../styles/themeStyles";
+import { useCustomerContext } from "../context/CustomerContext";
+import { indiaDateKey, indiaDisplayDate } from "../utils/indiaDate";
 
 interface SchemeDetailScreenProps {
   onBack: () => void;
@@ -16,19 +18,21 @@ export default function SchemeDetailScreen({
   onBack,
 }: SchemeDetailScreenProps) {
   const router = useRouter();
+  const { customer, refresh } = useCustomerContext();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [redeeming, setRedeeming] = useState(false);
 
   const customerScheme = CustomerSchemeService.getCustomerSchemes().find(
     (x) => x._id === id,
   );
 
-  if (!customerScheme) return null;
+  if (!customerScheme) return <View style={[globalStyles.safeArea, { alignItems: "center", justifyContent: "center", padding: 24 }]}><Text style={{ color: THEME.colors.white, fontSize: 18, fontWeight: "700" }}>Scheme unavailable</Text><TouchableOpacity onPress={onBack} style={{ marginTop: 16 }}><Text style={{ color: THEME.colors.goldPrimary }}>Go back</Text></TouchableOpacity></View>;
 
   const scheme = SchemeService.getSchemes().find(
     (x) => x._id === customerScheme.scheme_id,
   );
 
-  if (!scheme) return null;
+  if (!scheme) return <View style={[globalStyles.safeArea, { alignItems: "center", justifyContent: "center", padding: 24 }]}><Text style={{ color: THEME.colors.white, fontSize: 18, fontWeight: "700" }}>Scheme definition unavailable</Text><TouchableOpacity onPress={onBack} style={{ marginTop: 16 }}><Text style={{ color: THEME.colors.goldPrimary }}>Go back</Text></TouchableOpacity></View>;
 
   const totalInvestment =
     customerScheme.total_installments * customerScheme.installment_amount;
@@ -40,14 +44,20 @@ export default function SchemeDetailScreen({
     pendingAmount / customerScheme.installment_amount,
   );
 
-  const currentDate = new Date();
-  const isPaymentWindowOpen = pendingInstallments > 0;
-  const currentMonthName = currentDate.toLocaleString("default", {
-    month: "long",
-  });
+  const nextDueDate = new Date(customerScheme.enrolled_date);
+  const paidCount = customerScheme.installments_paid ?? 0;
+  if (customerScheme.scheme_type === "DAILY") nextDueDate.setDate(nextDueDate.getDate() + paidCount);
+  if (customerScheme.scheme_type === "WEEKLY") nextDueDate.setDate(nextDueDate.getDate() + paidCount * 7);
+  if (customerScheme.scheme_type === "MONTHLY") nextDueDate.setMonth(nextDueDate.getMonth() + paidCount);
+  nextDueDate.setHours(0, 0, 0, 0);
+  const isPaymentWindowOpen = pendingInstallments > 0 && indiaDateKey(nextDueDate) <= indiaDateKey();
+  const requestRedemption = () => Alert.alert("Redeem accumulated gold?", `Submit ${(customerScheme.total_gold_grams || 0).toFixed(4)}g for administrator approval.`, [
+    { text: "Cancel", style: "cancel" },
+    { text: "Submit Request", onPress: async () => { setRedeeming(true); try { await CustomerSchemeService.redeemCustomerScheme(customerScheme._id); await refresh(); Alert.alert("Request submitted", "Your redemption is now awaiting administrator approval."); } catch (cause: any) { Alert.alert("Unable to redeem", cause?.errors?.[0]?.message || cause?.message || "Please try again."); } finally { setRedeeming(false); } } },
+  ]);
 
   const accountDetails = {
-    holder: STRINGS.home.userName,
+    holder: customer?.name || "Customer",
     id: customerScheme._id,
     gold: `${(customerScheme.total_gold_grams ?? 0).toFixed(5)} Grams`,
     start: new Date(customerScheme.enrolled_date).toLocaleDateString("en-IN"),
@@ -92,18 +102,6 @@ export default function SchemeDetailScreen({
         <Text style={[globalStyles.sipSubtitle, { marginTop: 4 }]}>
           {STRINGS.wallet.totalAccumulated}
         </Text>
-        <TouchableOpacity
-          style={{
-            position: "absolute",
-            right: 0,
-            top: 20,
-            backgroundColor: "#241F12",
-            padding: 8,
-            borderRadius: 20,
-          }}
-        >
-          <Settings size={20} color={THEME.colors.textDark} />
-        </TouchableOpacity>
       </View>
       {/* Stats Grid */}
       <View style={[globalStyles.statsGrid, { marginBottom: 20 }]}>
@@ -112,7 +110,7 @@ export default function SchemeDetailScreen({
             {STRINGS.wallet.pendingDurations}
           </Text>
           <Text style={[globalStyles.statCardValue, { color: "#E6C66D" }]}>
-            {pendingInstallments} Months
+            {pendingInstallments} installments
           </Text>
         </View>
         <View style={globalStyles.statCardHalf}>
@@ -184,7 +182,13 @@ export default function SchemeDetailScreen({
       </View>
       {/* Dynamic Payment Block */}
       <View style={{ marginBottom: 24 }}>
-        {isPaymentWindowOpen ? (
+        {customerScheme.status === "MATURED" ? (
+          <TouchableOpacity style={[globalStyles.payNowButtonLarge, { marginBottom: 0 }]} disabled={redeeming} onPress={requestRedemption}>{redeeming ? <ActivityIndicator color="#171208" /> : <Text style={globalStyles.payNowButtonTextLarge}>REQUEST GOLD REDEMPTION</Text>}</TouchableOpacity>
+        ) : customerScheme.status === "REDEMPTION_PENDING" ? (
+          <View style={[globalStyles.paymentStatusBanner, { marginBottom: 0 }]}><Info size={20} color={THEME.colors.goldPrimary} /><Text style={globalStyles.paymentStatusText}>Redemption request pending administrator approval.</Text></View>
+        ) : customerScheme.status === "REDEEMED" ? (
+          <View style={[globalStyles.paymentStatusBanner, { marginBottom: 0 }]}><Info size={20} color={THEME.colors.success} /><Text style={globalStyles.paymentStatusText}>Gold redemption approved and completed.</Text></View>
+        ) : isPaymentWindowOpen ? (
           <View>
             <TouchableOpacity
               style={[globalStyles.payNowButtonLarge, { marginBottom: 0 }]}
@@ -204,9 +208,7 @@ export default function SchemeDetailScreen({
         ) : (
           <View style={[globalStyles.paymentStatusBanner, { marginBottom: 0 }]}>
             <Info size={20} color={THEME.colors.goldPrimary} />
-            <Text style={globalStyles.paymentStatusText}>
-              {STRINGS.wallet.paymentClosedMsg}
-            </Text>
+            <Text style={globalStyles.paymentStatusText}>{pendingInstallments === 0 ? STRINGS.wallet.paymentClosedMsg : `Next installment due on ${indiaDisplayDate(nextDueDate)}`}</Text>
           </View>
         )}
       </View>

@@ -12,8 +12,8 @@ export default function AccountHeader({ user }: { user: any }) {
       <Text style={accountStyles.userId}>ID: {user.customerId}</Text>
 
       <View style={accountStyles.kycRow}>
-        <Text style={accountStyles.kycLabel}>Aadhaar: [Aadhaar Redacted]</Text>
-        <Text style={accountStyles.kycLabel}>PAN: {user.pan}</Text>
+        <Text style={accountStyles.kycLabel}>Aadhaar: Verified</Text>
+        <Text style={accountStyles.kycLabel}>PAN: {user.pan ? "Verified" : "Not provided"}</Text>
       </View>
       <Text style={accountStyles.phone}>{user.phone}</Text>
     </View>

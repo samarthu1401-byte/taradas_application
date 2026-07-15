@@ -13,12 +13,9 @@ class SchemeService {
       const response = await client.graphql({
         query: getSchemes,
       });
-      //   console.log(response.data.getSchemes);
-
       this.schemes = (response.data.getSchemes || []).filter(
         (scheme) => scheme.is_active === true,
       );
-      console.log(this.schemes);
 
       return this.schemes;
     } catch (error) {

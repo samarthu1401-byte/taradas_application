@@ -1,19 +1,16 @@
+import React, { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft } from "lucide-react-native";
-import { useState } from "react";
+import { ArrowLeft, Check } from "lucide-react-native";
 import {
   Alert,
   Modal,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 
-import { Check } from "lucide-react-native";
-import React from "react";
 import CustomerSchemeService from "../services/customerSchemeService";
 interface GoldScheme {
   _id: string;
@@ -26,42 +23,27 @@ interface GoldScheme {
   duration_months: number;
 }
 
-export default function CreateSchemeScreen() {
+export default function CreateSchemeScreen({ schemeData }: { schemeData?: GoldScheme }) {
   const router = useRouter();
 
   const { scheme } = useLocalSearchParams<{ scheme: string }>();
 
-  const selectedScheme: GoldScheme = JSON.parse(scheme as string);
+  const selectedScheme: GoldScheme =
+    schemeData || JSON.parse(Array.isArray(scheme) ? scheme[0] : (scheme as string));
 
-  const [amount, setAmount] = useState(
-    selectedScheme.installment_amount.toString(),
-  );
   const [loading, setLoading] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [accepted, setAccepted] = useState(false);
 
-  const [goldType, setGoldType] = useState("22K");
-  const investmentAmount = Number(amount) || 0;
-  const tenure = selectedScheme.total_installments;
+  const [goldType, setGoldType] = useState<string | null>(null);
+  const investmentAmount = Number(selectedScheme.installment_amount || 0);
+  const tenure = Number(selectedScheme.total_installments || 0);
 
   const totalInvestment = investmentAmount * tenure;
 
-  let estimatedBonus = Math.round(totalInvestment / 12);
-
-  const maturityValue = totalInvestment + estimatedBonus;
   const handleEnroll = async () => {
-    const investmentAmount = Number(amount);
-
-    if (!amount || isNaN(investmentAmount) || investmentAmount <= 0) {
-      Alert.alert("Invalid Amount", "Please enter a valid installment amount.");
-      return;
-    }
-
-    if (investmentAmount % 100 !== 0) {
-      Alert.alert(
-        "Invalid Amount",
-        "Installment amount must be a multiple of ₹100.",
-      );
+    if (!goldType) {
+      Alert.alert("Select Gold Type", "Choose 18K, 22K, or 24K before continuing.");
       return;
     }
 
@@ -70,7 +52,7 @@ export default function CreateSchemeScreen() {
 
       await CustomerSchemeService.enrollScheme(
         selectedScheme._id,
-        goldType,
+              goldType,
         investmentAmount,
       );
       setShowConfirm(false);
@@ -143,16 +125,12 @@ export default function CreateSchemeScreen() {
           </Text>
         </View>
 
-        {/* 3. Dark-Atmosphere Inputs */}
-        <Text style={styles.sectionLabel}>Investment Amount (₹)</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Min ₹1,000"
-          placeholderTextColor="#4A4A4A"
-          keyboardType="numeric"
-          value={amount}
-          onChangeText={setAmount}
-        />
+        <View style={styles.infoCard}>
+          <Text style={styles.label}>{selectedScheme.scheme_type} Installment</Text>
+          <Text style={styles.value}>₹{selectedScheme.installment_amount.toLocaleString("en-IN")}</Text>
+          <Text style={styles.label}>Total Installments</Text>
+          <Text style={[styles.value, { marginBottom: 0 }]}>{selectedScheme.total_installments}</Text>
+        </View>
 
         <Text style={styles.sectionLabel}>Select Gold Type</Text>
         <View style={styles.goldTypeRow}>
@@ -180,19 +158,8 @@ export default function CreateSchemeScreen() {
           style={[styles.ctaButton, loading && { opacity: 0.6 }]}
           disabled={loading}
           onPress={() => {
-            if (!amount || isNaN(investmentAmount) || investmentAmount <= 0) {
-              Alert.alert(
-                "Invalid Amount",
-                "Please enter a valid installment amount.",
-              );
-              return;
-            }
-
-            if (investmentAmount % 100 !== 0) {
-              Alert.alert(
-                "Invalid Amount",
-                "Installment amount must be a multiple of ₹100.",
-              );
+            if (!goldType) {
+              Alert.alert("Select Gold Type", "Choose 18K, 22K, or 24K before continuing.");
               return;
             }
 
@@ -222,7 +189,7 @@ export default function CreateSchemeScreen() {
             </View>
 
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Monthly Installment</Text>
+              <Text style={styles.summaryLabel}>{selectedScheme.scheme_type} Installment</Text>
 
               <Text style={styles.summaryValue}>
                 ₹{investmentAmount.toLocaleString("en-IN")}
@@ -232,44 +199,21 @@ export default function CreateSchemeScreen() {
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Tenure</Text>
 
-              <Text style={styles.summaryValue}>{"12 Months"}</Text>
+              <Text style={styles.summaryValue}>{selectedScheme.duration_months} Months</Text>
             </View>
 
             <View style={styles.divider} />
 
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Customer Pays</Text>
+              <Text style={styles.summaryLabel}>Planned Contribution</Text>
               <Text style={styles.summaryValue}>
                 ₹{totalInvestment.toLocaleString("en-IN")}
               </Text>
             </View>
 
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Bonus Installment</Text>
-              <Text style={styles.summaryValue}>
-                ₹{estimatedBonus.toLocaleString("en-IN")}
-              </Text>
-            </View>
+            <Text style={{ color: "#777", fontSize: 11, textAlign: "right", marginTop: -5, marginBottom: 12 }}>₹{investmentAmount.toLocaleString("en-IN")} × {tenure} installments</Text>
 
-            <View style={styles.summaryRow}>
-              <Text
-                style={[
-                  styles.summaryLabel,
-                  { color: "#E5C185", fontWeight: "700" },
-                ]}
-              >
-                Total Scheme Value
-              </Text>
-
-              <Text
-                style={[
-                  styles.summaryValue,
-                  { color: "#E5C185", fontWeight: "700" },
-                ]}
-              >
-                ₹{maturityValue.toLocaleString("en-IN")}
-              </Text>
-            </View>
+            <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Payment Frequency</Text><Text style={styles.summaryValue}>{selectedScheme.scheme_type}</Text></View>
 
             <Text
               style={{

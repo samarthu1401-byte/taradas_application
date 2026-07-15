@@ -4,11 +4,11 @@
 const awsConfig = {
   Auth: {
     Cognito: {
-      userPoolId: "ap-south-1_MF7zXXYWW",
-      userPoolClientId: "7itt2haq4agt0kpb2vgp24kafo",
+      userPoolId: "ap-south-1_BCnpX8nNg",
+      userPoolClientId: "5qu71b86bnd7kn395vd6kbvp6j",
       region: "ap-south-1",
       loginWith: {
-        email: true,
+        username: true,
       },
     },
   },

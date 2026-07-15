@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SchemeDetailScreen from "../../screens/SchemeDetailScreen";
@@ -7,11 +7,6 @@ import React from "react";
 
 export default function SchemeDetailRoute() {
   const router = useRouter();
-  const { name, total } = useLocalSearchParams<{
-    name: string;
-    total: string;
-  }>();
-
   return (
     <SafeAreaView
       style={globalStyles.safeArea}

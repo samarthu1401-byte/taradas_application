@@ -1,24 +1,26 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { StatusBar } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import CreateSchemeScreen from "../../screens/CreateSchemeScreen";
 import React from "react";
+import { globalStyles, THEME } from "../../styles/themeStyles";
+import RouteErrorState from "../../components/RouteErrorState";
 
 export default function SchemeEnrollRoute() {
   const router = useRouter();
-  const { scheme } = useLocalSearchParams();
+  const { scheme } = useLocalSearchParams<{ scheme?: string | string[] }>();
 
-  // If no data, just go back
-  if (!scheme) return null;
-
-  const schemeData = JSON.parse(scheme as string);
+  let schemeData;
+  try { schemeData = scheme ? JSON.parse(Array.isArray(scheme) ? scheme[0] : scheme) : null; } catch { schemeData = null; }
+  if (!schemeData) return <RouteErrorState title="Enrollment unavailable" onBack={() => router.back()} />;
 
   return (
-    <View style={styles.container}>
-      <CreateSchemeScreen />
-    </View>
+    <SafeAreaView
+      style={[globalStyles.safeArea, { backgroundColor: THEME.colors.background }]}
+      edges={["top", "left", "right"]}
+    >
+      <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+      <CreateSchemeScreen schemeData={schemeData} />
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f5f5f5" },
-});

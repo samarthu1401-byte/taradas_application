@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { ArrowLeft, TrendingUp, Wallet } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import { ArrowLeft, CheckCircle2, Clock3, Wallet, XCircle } from "lucide-react-native";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -33,22 +33,26 @@ export default function AllTransactionsScreen({
   const router = useRouter();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
 
-  useEffect(() => {
-    loadAllTransactions();
-  }, []);
-
-  const loadAllTransactions = async () => {
+  const loadAllTransactions = useCallback(async () => {
     try {
       setLoading(true);
+      setError("");
       const data = await UserSchemeService.loadAllTransactions();
       setTransactions(data || []);
     } catch (err) {
       console.error("Failed to load transactions", err);
+      setError("Unable to load transaction history.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    void loadAllTransactions();
+  }, [loadAllTransactions]);
 
   if (loading) {
     return (
@@ -64,6 +68,10 @@ export default function AllTransactionsScreen({
       </View>
     );
   }
+
+  if (error) return <View style={{ flex: 1, backgroundColor: THEME.colors.background, justifyContent: "center", alignItems: "center", padding: 24 }}><Text style={{ color: THEME.colors.error, marginBottom: 14 }}>{error}</Text><TouchableOpacity onPress={() => void loadAllTransactions()}><Text style={{ color: THEME.colors.goldPrimary, fontWeight: "800" }}>RETRY</Text></TouchableOpacity></View>;
+
+  const visibleTransactions = statusFilter === "ALL" ? transactions : transactions.filter((item) => item.payment_status === statusFilter);
 
   return (
     <ScrollView
@@ -93,7 +101,9 @@ export default function AllTransactionsScreen({
         </Text>
       </View>
 
-      {transactions.length === 0 ? (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }} contentContainerStyle={{ gap: 8 }}>{["ALL", "SUCCESS", "FAILED", "PENDING", "ABANDONED"].map((status) => <TouchableOpacity key={status} onPress={() => setStatusFilter(status)} style={{ borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8, backgroundColor: statusFilter === status ? THEME.colors.goldPrimary : "#211D15", borderWidth: 1, borderColor: statusFilter === status ? THEME.colors.goldPrimary : "#3B3222" }}><Text style={{ color: statusFilter === status ? "#171208" : THEME.colors.textSecondary, fontSize: 11, fontWeight: "800" }}>{status}</Text></TouchableOpacity>)}</ScrollView>
+
+      {visibleTransactions.length === 0 ? (
         <View style={globalStyles.emptyStateContainer}>
           <Wallet
             size={48}
@@ -107,9 +117,11 @@ export default function AllTransactionsScreen({
         </View>
       ) : (
         <View style={globalStyles.txListWrapper}>
-          {transactions.map((tx) => {
-            const isCredit =
-              tx.payment_status === "REFUND" || tx.payment_status === "CREDIT";
+          {visibleTransactions.map((tx) => {
+            const isPositive = ["SUCCESS", "PAID", "CREDIT", "REFUND"].includes(tx.payment_status);
+            const isFailed = tx.payment_status === "FAILED" || tx.payment_status === "ABANDONED";
+            const StatusIcon = isPositive ? CheckCircle2 : isFailed ? XCircle : Clock3;
+            const statusColor = isPositive ? THEME.colors.success : isFailed ? THEME.colors.error : THEME.colors.goldPrimary;
             return (
               <TouchableOpacity
                 key={tx._id}
@@ -132,9 +144,9 @@ export default function AllTransactionsScreen({
               >
                 <View style={globalStyles.txLeftSection}>
                   <View style={globalStyles.txIconBox}>
-                    <TrendingUp
+                    <StatusIcon
                       size={18}
-                      color={THEME.colors.goldPrimary}
+                      color={statusColor}
                       strokeWidth={1.5}
                     />
                   </View>
@@ -153,13 +165,13 @@ export default function AllTransactionsScreen({
                     style={[
                       globalStyles.txAmountText,
                       {
-                        color: isCredit
+                        color: isPositive
                           ? THEME.colors.success
                           : THEME.colors.error,
                       },
                     ]}
                   >
-                    {isCredit ? "+" : "-"}₹{tx.amount.toLocaleString("en-IN")}
+                    ₹{tx.amount.toLocaleString("en-IN")}
                   </Text>
                   <Text style={globalStyles.historyUpcomingText}>
                     {tx.payment_status}

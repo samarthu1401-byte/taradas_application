@@ -12,6 +12,7 @@ class GoldRateService {
 
       const response = await client.graphql({
         query: getGoldRate,
+        authMode: "userPool",
       });
 
       this.goldRates = response.data.getGoldRate || [];

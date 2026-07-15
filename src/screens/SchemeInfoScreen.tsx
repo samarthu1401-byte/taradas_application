@@ -5,17 +5,25 @@ import { STRINGS } from "../constants/strings";
 import { globalStyles, THEME } from "../styles/themeStyles";
 import React from "react";
 
-export default function SchemeInfoScreen() {
+interface SchemeInfoScreenProps {
+  schemeData?: any;
+}
+
+export default function SchemeInfoScreen({ schemeData }: SchemeInfoScreenProps) {
   const router = useRouter();
 
   const { scheme } = useLocalSearchParams<{ scheme: string }>();
 
-  const selectedScheme = typeof scheme === "string" ? JSON.parse(scheme) : null;
+  const selectedScheme =
+    schemeData || (typeof scheme === "string" ? JSON.parse(scheme) : null);
 
   if (!selectedScheme) {
     return null;
   }
   const content = STRINGS.schemeInfo;
+  const frequency = String(selectedScheme.scheme_type || "INSTALLMENT").toLowerCase();
+  const installmentAmount = Number(selectedScheme.installment_amount || 0);
+  const totalInstallments = Number(selectedScheme.total_installments || 0);
 
   const handleEnroll = () => {
     router.push({
@@ -100,7 +108,7 @@ export default function SchemeInfoScreen() {
             {content.exampleStep1Label}
           </Text>
           <Text style={globalStyles.exampleValue}>
-            {content.exampleStep1Value}
+            ₹{installmentAmount.toLocaleString("en-IN")} / {frequency}
           </Text>
         </View>
         <View style={globalStyles.exampleRow}>
@@ -108,38 +116,15 @@ export default function SchemeInfoScreen() {
             {content.exampleTotalPaidLabel}
           </Text>
           <Text style={globalStyles.exampleValue}>
-            {content.exampleTotalPaidValue}
+            ₹{(installmentAmount * totalInstallments).toLocaleString("en-IN")}
           </Text>
         </View>
         <View style={globalStyles.exampleRow}>
           <Text style={globalStyles.exampleLabel}>
-            {content.exampleBonusLabel}
+            Number of installments
           </Text>
           <Text style={[globalStyles.exampleValue, { color: "#34D399" }]}>
-            {content.exampleBonusValue}
-          </Text>
-        </View>
-        <View style={globalStyles.exampleDivider} />
-        <View style={[globalStyles.exampleRow, { marginBottom: 0 }]}>
-          <Text
-            style={[
-              globalStyles.exampleLabel,
-              { color: THEME.colors.white, fontWeight: "600" },
-            ]}
-          >
-            {content.exampleResultLabel}
-          </Text>
-          <Text
-            style={[
-              globalStyles.exampleValue,
-              {
-                color: THEME.colors.goldPrimary,
-                fontSize: 18,
-                fontWeight: "800",
-              },
-            ]}
-          >
-            {content.exampleResultValue}
+            {totalInstallments}
           </Text>
         </View>
       </View>

@@ -1,24 +1,20 @@
 {
   "expo": {
-    "name": "studentERP",
-    "slug": "studentERP",
+    "name": "Taradas",
+    "slug": "Taradas",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "studenterp",
+    "scheme": "taradas",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
+    "ios": {},
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#AF175F",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.studentERP"
+      "package": "com.anonymous.Taradas"
     },
     "web": {
       "output": "static",
@@ -29,14 +25,15 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#AF175F",
           "android": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "imageWidth": 190
           }
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -45,7 +42,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "2b33f481-49e4-4be2-b16a-6764d10dadff"
+        "projectId": "7cdeeed6-1002-4b4e-8964-6c58d447ae75"
       }
     }
   }

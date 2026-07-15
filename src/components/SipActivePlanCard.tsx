@@ -13,7 +13,7 @@ interface SipActivePlanCardProps {
 
 export default function SipActivePlanCard({ onExplorePress }: SipActivePlanCardProps) {
   const router = useRouter();
-  const customerSchemes = CustomerSchemeService.getCustomerSchemes();
+  const customerSchemes = CustomerSchemeService.getActiveSchemes();
 
   if (customerSchemes.length === 0) {
     return (
@@ -41,11 +41,12 @@ export default function SipActivePlanCard({ onExplorePress }: SipActivePlanCardP
 
         if (!scheme) return null;
 
-        const progressPercent = Math.round(
-          (customerScheme.installments_paid /
-            customerScheme.total_installments) *
-            100
-        );
+        const exactProgress =
+          (customerScheme.installments_paid / customerScheme.total_installments) * 100;
+        const progressPercent = Math.round(exactProgress);
+        const visibleProgress = customerScheme.installments_paid > 0
+          ? Math.max(exactProgress, 4)
+          : 0;
 
         return (
           <TouchableOpacity
@@ -83,7 +84,7 @@ export default function SipActivePlanCard({ onExplorePress }: SipActivePlanCardP
             <View style={globalStyles.sipGridContainer}>
               <View style={globalStyles.sipGridBox}>
                 <Text style={globalStyles.sipGridLabel}>
-                  {STRINGS.sip.monthly}
+                  {customerScheme.scheme_type}
                 </Text>
 
                 <Text style={globalStyles.sipGridValue}>
@@ -132,7 +133,7 @@ export default function SipActivePlanCard({ onExplorePress }: SipActivePlanCardP
 
             <View style={globalStyles.progressLabelRow}>
               <Text style={globalStyles.progressLabel}>
-                Month {customerScheme.installments_paid} of{" "}
+                Installment {customerScheme.installments_paid} of{" "}
                 {customerScheme.total_installments}
               </Text>
 
@@ -151,7 +152,7 @@ export default function SipActivePlanCard({ onExplorePress }: SipActivePlanCardP
                 style={[
                   globalStyles.progressBarFill,
                   {
-                    width: `${progressPercent}%`,
+                    width: `${Math.min(visibleProgress, 100)}%`,
                   },
                 ]}
               />

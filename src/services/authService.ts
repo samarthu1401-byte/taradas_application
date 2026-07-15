@@ -1,174 +1,103 @@
+import { confirmResetPassword, confirmSignIn, getCurrentUser, resetPassword, signIn, signOut } from "aws-amplify/auth";
 import { generateClient } from "aws-amplify/api";
-import {
-  confirmSignUp,
-  getCurrentUser,
-  signIn,
-  signUp,
-} from "aws-amplify/auth";
+import * as Crypto from "expo-crypto";
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
-// Private memory space for the password
-let pendingPassword = "";
-const signUpUserMutation = `
-mutation SignUpUser(
-  $userId: String,
-  $name: String!,
-  $email: AWSEmail!,
-  $dob: AWSDate!,
-  $phoneNumber: AWSPhone!,
-  $address: String!,
-  $city: String!,
-  $pincode: String!,
-  $aadharcardNo: String!,
-  $pancardNo: String!
-) {
-  signUpUser(
-    userId: $userId,
-    name: $name,
-    email: $email,
-    dob: $dob,
-    phoneNumber: $phoneNumber,
-    address: $address,
-    city: $city,
-    pincode: $pincode,
-    aadharcardNo: $aadharcardNo,
-    pancardNo: $pancardNo
-  ) {
-    userId
+const DEVICE_KEY = "taradas.mpin.device.v1";
+type DeviceCredential = { customerId: string; deviceId: string; deviceSecret: string };
+let webDeviceCredential: DeviceCredential | null = null;
+
+async function getDeviceCredential(): Promise<DeviceCredential | null> {
+  if (Platform.OS === "web") return webDeviceCredential;
+  const saved = await SecureStore.getItemAsync(DEVICE_KEY, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  return saved ? JSON.parse(saved) : null;
+}
+
+async function saveDeviceCredential(credential: DeviceCredential | null) {
+  if (Platform.OS === "web") {
+    webDeviceCredential = credential;
+    return;
+  }
+  if (credential) {
+    await SecureStore.setItemAsync(DEVICE_KEY, JSON.stringify(credential), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  } else {
+    await SecureStore.deleteItemAsync(DEVICE_KEY);
   }
 }
-`;
 
 export const authService = {
-  // 1. Set the password during the register call
-  registerWithCognito: async (username: string, password: string) => {
-    pendingPassword = password; // Save for later verification
-    return await signUp({
-      username,
-      password,
-      options: {
-        userAttributes: { email: username },
-        autoSignIn: true, // 👈 add this
-      },
-    });
-  },
-
-  // 2. Fetch the password during the verify call
-
-  verifyAndSignIn: async (username: string, otp: string) => {
-    try {
-      console.log("Step 1: confirmSignUp");
-      const confirmResult = await confirmSignUp({
-        username,
-        confirmationCode: otp,
-      });
-
-      console.log("Step 2: confirmed:", confirmResult.isSignUpComplete);
-
-      if (!confirmResult.isSignUpComplete) {
-        throw new Error("Sign up confirmation failed");
-      }
-
-      // Skip autoSignIn — go straight to manual signIn
-      const password = pendingPassword;
-      if (!password) {
-        throw new Error(
-          "Session expired. Please go back and re-enter your password.",
-        );
-      }
-
-      console.log("Step 3: manual signIn");
-
-      // Small delay to let Cognito settle after confirmation
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      const signInOutput = await signIn({
-        username,
-        password,
-        options: {
-          authFlowType: "USER_PASSWORD_AUTH",
-        },
-      });
-
-      console.log("Step 4: signIn result:", signInOutput.isSignedIn);
-
-      if (signInOutput.isSignedIn) {
-        pendingPassword = "";
-        return signInOutput;
-      } else {
-        throw new Error(
-          `Challenge required: ${signInOutput.nextStep.signInStep}`,
-        );
-      }
-    } catch (err: any) {
-      console.error("verifyAndSignIn error:", err?.name, err?.message);
-      throw err;
-    }
-  },
-  saveProfileToVault: async (profileData: any) => {
-    console.log(
-      "profileData being sent:",
-      JSON.stringify(profileData, null, 2),
-    );
-    try {
-      const client = generateClient();
-      const user = await getCurrentUser();
-
-      const variables = {
-        ...profileData,
-        userId: user.userId,
-      };
-
-      const response = await client.graphql({
-        query: signUpUserMutation,
-        variables,
-        authMode: "userPool",
-      });
-      console.log("GraphQL response:", JSON.stringify(response, null, 2));
-      return (response as any).data.signUpUser.userId;
-    } catch (err: any) {
-      console.error(
-        "GraphQL error:",
-        JSON.stringify(err?.errors || err, null, 2),
-      );
-      throw err;
-    }
-  },
-  signInUser: async (email: string, password: string) => {
-    // AWS Amplify handles email as the username if configured in Cognito
-    const signInOutput = await signIn({
-      username: email.toLowerCase(), // Always use lowercase for emails
+  async signInUser(customerId: string, password: string) {
+    const normalizedCustomerId = customerId.trim().toUpperCase();
+    const result = await signIn({
+      username: normalizedCustomerId,
       password,
       options: { authFlowType: "USER_PASSWORD_AUTH" },
     });
 
-    if (signInOutput.isSignedIn) {
-      return signInOutput;
-    } else {
-      throw new Error(
-        `Challenge required: ${signInOutput.nextStep.signInStep}`,
-      );
-    }
+    return { ...result, username: normalizedCustomerId };
   },
-  manageMPIN: async (action: "VERIFY" | "UPDATE", mpin: string) => {
+
+  async completeNewPassword(password: string) {
+    return confirmSignIn({ challengeResponse: password });
+  },
+
+  async startPasswordReset(customerId: string) {
+    return resetPassword({ username: customerId.trim().toUpperCase() });
+  },
+
+  async confirmPasswordReset(customerId: string, code: string, password: string) {
+    return confirmResetPassword({
+      username: customerId.trim().toUpperCase(),
+      confirmationCode: code.trim(),
+      newPassword: password,
+    });
+  },
+
+  async hasMpinDevice(customerId?: string) {
+    const credential = await getDeviceCredential();
+    return Boolean(credential && (!customerId || credential.customerId === customerId.trim().toUpperCase()));
+  },
+
+  async getMpinCustomerId() {
+    return (await getDeviceCredential())?.customerId || null;
+  },
+
+  async clearMpinDevice() {
+    await saveDeviceCredential(null);
+  },
+
+  async setupMpin(customerId: string, mpin: string) {
+    if (!/^[0-9]{6}$/.test(mpin)) throw new Error("MPIN must contain exactly 6 digits.");
+    const normalizedCustomerId = customerId.trim().toUpperCase();
+    const credential: DeviceCredential = { customerId: normalizedCustomerId, deviceId: Crypto.randomUUID(), deviceSecret: Crypto.getRandomValues(new Uint8Array(32)).reduce((value, byte) => value + byte.toString(16).padStart(2, "0"), "") };
+    const client = generateClient();
+    await client.graphql({ query: `mutation SetupMyMpin($deviceId: String!, $deviceSecret: String!, $mpin: String!) { setupMyMpin(deviceId: $deviceId, deviceSecret: $deviceSecret, mpin: $mpin) { success message } }`, variables: { deviceId: credential.deviceId, deviceSecret: credential.deviceSecret, mpin }, authMode: "userPool" });
+    await saveDeviceCredential(credential);
+  },
+
+  async updateMpin(customerId: string, mpin: string) {
+    if (!/^[0-9]{6}$/.test(mpin)) throw new Error("MPIN must contain exactly 6 digits.");
+    const normalizedCustomerId = customerId.trim().toUpperCase();
+    const credential = await getDeviceCredential();
+    if (!credential || credential.customerId !== normalizedCustomerId) throw new Error("MPIN is not configured on this device.");
+    const client = generateClient();
+    await client.graphql({ query: `mutation SetupMyMpin($deviceId: String!, $deviceSecret: String!, $mpin: String!) { setupMyMpin(deviceId: $deviceId, deviceSecret: $deviceSecret, mpin: $mpin) { success message } }`, variables: { deviceId: credential.deviceId, deviceSecret: credential.deviceSecret, mpin }, authMode: "userPool" });
+  },
+
+  async signInWithMpin(mpin: string) {
+    const credential = await getDeviceCredential();
+    if (!credential) throw new Error("MPIN is not configured on this device.");
     try {
-      const { userId } = await getCurrentUser();
-      const client = generateClient();
-
-      const response = await client.graphql({
-        query: `mutation ManageMPIN($action: String!, $userId: ID!, $mpin: String!) {
-          manage_mpin(action: $action, userId: $userId, mpin: $mpin) {
-            success
-            message
-          }
-        }`,
-        variables: { action, userId, mpin },
-        authMode: "userPool",
-      });
-
-      return (response as any).data.manage_mpin;
-    } catch (err) {
-      console.error("MPIN Service Error:", err);
-      throw err;
+      await getCurrentUser();
+      await signOut({ global: true });
+    } catch {
+      // No active Cognito session; continue with MPIN authentication.
     }
+    const started = await signIn({ username: credential.customerId, options: { authFlowType: "CUSTOM_WITHOUT_SRP" } });
+    if (started.nextStep.signInStep !== "CONFIRM_SIGN_IN_WITH_CUSTOM_CHALLENGE") throw new Error("MPIN sign-in is unavailable.");
+    const completed = await confirmSignIn({ challengeResponse: `${credential.deviceId}|${credential.deviceSecret}|${mpin}` });
+    if (!completed.isSignedIn) throw new Error("Incorrect MPIN.");
+    return completed;
   },
 };

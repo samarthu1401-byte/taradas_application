@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   Text,
   TextInput,
@@ -29,23 +29,7 @@ export default function RateCalculator({ goldRates }: Props) {
   }
 
   const today = goldRates[0];
-
-  const rate = useMemo(() => {
-
-    switch (purity) {
-
-      case "24K":
-        return today.gold24K;
-
-      case "18K":
-        return today.gold18K;
-
-      default:
-        return today.gold22K;
-
-    }
-
-  }, [purity, today]);
+  const rate = purity === "24K" ? today.gold24K : purity === "18K" ? today.gold18K : today.gold22K;
 
   const value = weight
     ? parseFloat(weight) * rate
@@ -119,11 +103,11 @@ export default function RateCalculator({ goldRates }: Props) {
         }}
       >
 
-        {["24K", "22K", "18K"].map((item) => (
+        {(["24K", "22K", "18K"] as const).map((item) => (
 
           <TouchableOpacity
             key={item}
-            onPress={() => setPurity(item as any)}
+            onPress={() => setPurity(item)}
             style={{
               flex: 1,
               marginHorizontal: 4,

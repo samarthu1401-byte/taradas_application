@@ -6,15 +6,10 @@ import { STRINGS } from "../constants/strings";
 import SchemeService from "../services/schemeService";
 import { globalStyles, THEME } from "../styles/themeStyles";
 
-// Mock data matching your UI screenshot
-
 export default function SipExplorePlans() {
   const plans = SchemeService.getSchemes();
 
   const router = useRouter();
-  console.log("i got plans ");
-  console.log(plans);
-
   return (
     <View style={{ marginBottom: 40 }}>
       <Text style={[globalStyles.cardLabel, { marginBottom: 16 }]}>
@@ -94,12 +89,6 @@ export default function SipExplorePlans() {
         </TouchableOpacity>
       ))}
 
-      {/* Primary Call to Action Button */}
-      <TouchableOpacity style={globalStyles.ctaButtonLarge} activeOpacity={0.9}>
-        <Text style={globalStyles.ctaButtonTextLarge}>
-          {STRINGS.sip.startNewPlanBtn}
-        </Text>
-      </TouchableOpacity>
     </View>
   );
 }

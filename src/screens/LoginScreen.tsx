@@ -1,5 +1,7 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { Check } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AuthHeader from "../components/AuthHeader";
 import CustomInput from "../components/CustomInput";
@@ -12,36 +14,46 @@ export default function LoginScreen({
   onNavigateSignup,
   onNavigateForgot,
 }: {
-  onLogin: () => void;
+  onLogin: (result: { isSignedIn: boolean; username: string; nextStep: { signInStep: string } }) => void;
   onNavigateSignup: () => void;
-  onNavigateForgot: () => void;
+  onNavigateForgot: (customerId: string) => Promise<void>;
 }) {
   const insets = useSafeAreaInsets();
-  const [email, setEmail] = useState("");
+  const [customerId, setCustomerId] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
 
   const handleLogin = async () => {
+    if (!acceptedLegal) {
+      setErrorMessage("Accept the Terms & Conditions and Privacy Policy to continue.");
+      return;
+    }
     setErrorMessage("");
     setLoading(true);
     try {
-      // Direct use of email and password
-      await authService.signInUser(email, password);
-      onLogin();
+      const result: any = await authService.signInUser(customerId, password);
+      onLogin(result);
     } catch (error: any) {
       switch (error.name) {
         case "UserNotFoundException":
-          setErrorMessage("No account found with this email.");
+          setErrorMessage("No account found with this customer ID.");
           break;
         case "NotAuthorizedException":
-          setErrorMessage("Incorrect email or password.");
+          setErrorMessage("Incorrect customer ID or password.");
           break;
         case "LimitExceededException":
           setErrorMessage("Too many attempts. Please try again later.");
           break;
+        case "PasswordResetRequiredException":
+          setErrorMessage("Password reset is required. Use Forgot Password.");
+          break;
+        case "UserNotConfirmedException":
+          setErrorMessage("This customer account is not confirmed yet.");
+          break;
         default:
-          setErrorMessage("Login failed. Please check your credentials.");
+          setErrorMessage(error?.message || "Login failed. Please check your credentials.");
       }
     } finally {
       setLoading(false);
@@ -50,107 +62,106 @@ export default function LoginScreen({
 
   const clearError = () => { if (errorMessage) setErrorMessage(""); };
 
+  const handleForgotPassword = async () => {
+    if (!customerId.trim()) {
+      setErrorMessage("Enter your customer ID first.");
+      return;
+    }
+    setLoading(true);
+    setErrorMessage("");
+    try {
+      await onNavigateForgot(customerId);
+    } catch (cause: any) {
+      setErrorMessage(cause?.message || "Unable to start password reset.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <ScrollView
       style={[globalStyles.safeArea, { backgroundColor: THEME.colors.background }]}
       contentContainerStyle={{
         flexGrow: 1,
-        paddingHorizontal: 24,
-        paddingTop: insets.top + 20,
+        justifyContent: "center",
+        paddingHorizontal: 18,
+        paddingTop: insets.top + 12,
         paddingBottom: insets.bottom + 20,
       }}
       keyboardShouldPersistTaps="handled"
     >
-      <AuthHeader title={STRINGS.auth.loginTitle} subtitle={STRINGS.auth.loginSub} />
+      <View style={globalStyles.authCard}>
+        <AuthHeader title={STRINGS.auth.loginTitle} subtitle={STRINGS.auth.loginSub} />
 
-      <CustomInput
-        label={STRINGS.auth.emailLabel} // Ensure your strings match this
-        placeholder={STRINGS.auth.emailPlaceholder}
-        value={email}
-        onChangeText={(val) => { setEmail(val); clearError(); }}
-        keyboardType="email-address"
-      />
-      <CustomInput
-        label={STRINGS.auth.passLabel}
-        placeholder={STRINGS.auth.passPlaceholder}
-        value={password}
-        onChangeText={(val) => { setPassword(val); clearError(); }}
-        isPassword
-      />
+        <View style={globalStyles.authMetaRow}>
+          <View style={globalStyles.secondaryPill}>
+            <Text style={globalStyles.secondaryPillText}>Secure Sign In</Text>
+          </View>
+        </View>
 
-      {errorMessage ? (
-        <Text style={{ color: 'red', marginBottom: 16, textAlign: 'center' }}>
-          {errorMessage}
+        <Text style={globalStyles.authHintText}>
+          Sign in using the customer ID provided when your account was created.
         </Text>
-      ) : null}
 
-      
-      <TouchableOpacity
-        onPress={onNavigateForgot}
-        activeOpacity={0.7}
-        style={{ alignSelf: "flex-end", marginBottom: 32 }}
-      >
-        <Text
-          style={[
-            globalStyles.infoText,
-            { color: THEME.colors.goldPrimary, fontWeight: "600" },
-          ]}
-        >
-          {STRINGS.auth.forgotPass}
-        </Text>
-      </TouchableOpacity>
+        <CustomInput
+          label="Customer ID"
+          placeholder="CUS1234ABCD"
+          value={customerId}
+          onChangeText={(val) => { setCustomerId(val); clearError(); }}
+        />
+        <CustomInput
+          label={STRINGS.auth.passLabel}
+          placeholder={STRINGS.auth.passPlaceholder}
+          value={password}
+          onChangeText={(val) => { setPassword(val); clearError(); }}
+          isPassword
+        />
 
-      <TouchableOpacity
-        style={globalStyles.glowButton}
-        activeOpacity={0.8}
-        onPress={handleLogin}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="white" />
-        ) : (
-          <Text style={globalStyles.glowButtonText}>
-            {STRINGS.auth.loginBtn}
+        {errorMessage ? (
+          <Text style={{ color: THEME.colors.error, marginBottom: 16, textAlign: "center", fontWeight: "600" }}>
+            {errorMessage}
           </Text>
-        )}
-      </TouchableOpacity>
+        ) : null}
 
-      <View style={globalStyles.orDividerContainer}>
-        <View style={globalStyles.orDividerLine} />
-        <Text style={globalStyles.orText}>{STRINGS.auth.or}</Text>
-        <View style={globalStyles.orDividerLine} />
-      </View>
-
-      <TouchableOpacity
-        style={globalStyles.outlineButton}
-        activeOpacity={0.7}
-        onPress={onNavigateSignup}
-      >
-        <Text style={globalStyles.outlineButtonText}>
-          {STRINGS.auth.createNewBtn}
-        </Text>
-      </TouchableOpacity>
-
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "center",
-          marginTop: "auto",
-        }}
-      >
-        <Text style={globalStyles.infoText}>{STRINGS.auth.newTo}</Text>
-        <TouchableOpacity activeOpacity={0.7} onPress={onNavigateSignup}>
+        <TouchableOpacity
+          onPress={handleForgotPassword}
+          activeOpacity={0.7}
+          style={{ alignSelf: "flex-end", marginBottom: 18 }}
+        >
           <Text
             style={[
               globalStyles.infoText,
               { color: THEME.colors.goldPrimary, fontWeight: "600" },
             ]}
           >
-            {STRINGS.auth.registerNow}
+            {STRINGS.auth.forgotPass}
           </Text>
         </TouchableOpacity>
+
+        <View style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: 18 }}>
+          <TouchableOpacity onPress={() => { setAcceptedLegal((value) => !value); clearError(); }} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedLegal }} style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: acceptedLegal ? THEME.colors.goldPrimary : "#625B4E", backgroundColor: acceptedLegal ? THEME.colors.goldPrimary : "transparent", alignItems: "center", justifyContent: "center", marginRight: 10, marginTop: 1 }}>
+            {acceptedLegal ? <Check size={15} color="#17130A" strokeWidth={3} /> : null}
+          </TouchableOpacity>
+          <Text style={{ flex: 1, color: THEME.colors.textSecondary, fontSize: 12, lineHeight: 19 }}>
+            I agree to the <Text onPress={() => void WebBrowser.openBrowserAsync("https://taradas-jewellers.vercel.app/terms-and-conditions")} style={{ color: THEME.colors.goldPrimary, fontWeight: "800", textDecorationLine: "underline" }}>Terms & Conditions</Text> and <Text onPress={() => void WebBrowser.openBrowserAsync("https://taradas-jewellers.vercel.app/privacy-policy")} style={{ color: THEME.colors.goldPrimary, fontWeight: "800", textDecorationLine: "underline" }}>Privacy Policy</Text>.
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          style={[globalStyles.glowButton, (loading || !acceptedLegal) && globalStyles.glowButtonDisabled]}
+          activeOpacity={0.8}
+          onPress={handleLogin}
+          disabled={loading || !acceptedLegal}
+        >
+          {loading ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text style={globalStyles.glowButtonText}>
+              {STRINGS.auth.loginBtn}
+            </Text>
+          )}
+        </TouchableOpacity>
       </View>
-        
     </ScrollView>
   );
 }

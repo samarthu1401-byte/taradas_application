@@ -7,12 +7,16 @@ import {
     Text,
     TouchableOpacity,
     View,
+    Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { STRINGS } from "../constants/strings";
 import CustomerSchemeService from "../services/customerSchemeService";
 import PaymentService from "../services/paymentService";
+import { useCustomerContext } from "../context/CustomerContext";
+import { useRouter } from "expo-router";
 import { globalStyles, paymentStyles, THEME } from "../styles/themeStyles";
+import { indiaDateKey, indiaDisplayDate } from "../utils/indiaDate";
 
 interface CustomerScheme {
   _id: string;
@@ -20,6 +24,9 @@ interface CustomerScheme {
   installment_amount: number;
   total_installments: number;
   total_paid_amount: number;
+  installments_paid: number;
+  scheme_type: "DAILY" | "WEEKLY" | "MONTHLY";
+  enrolled_date: string;
 }
 
 interface PaymentScreenProps {
@@ -31,30 +38,26 @@ export default function PaymentScreen({
   customerScheme,
   onBack,
 }: PaymentScreenProps) {
-  const [months, setMonths] = useState(1);
   const [loading, setLoading] = useState(false);
+  const { customer } = useCustomerContext();
+  const router = useRouter();
   const content = STRINGS.paymentScreen;
 
   const baseAmount = customerScheme.installment_amount;
-  const totalInvestment =
-    customerScheme.total_installments * customerScheme.installment_amount;
-
-  const pendingAmount = Math.max(
-    totalInvestment - (customerScheme.total_paid_amount ?? 0),
-    0,
-  );
-
-  const maxMonths = Math.ceil(pendingAmount / baseAmount);
-  const totalAmount = baseAmount * months;
+  const totalAmount = baseAmount;
+  const nextDueDate = new Date(customerScheme.enrolled_date);
+  const paidCount = customerScheme.installments_paid ?? 0;
+  if (customerScheme.scheme_type === "DAILY") nextDueDate.setDate(nextDueDate.getDate() + paidCount);
+  if (customerScheme.scheme_type === "WEEKLY") nextDueDate.setDate(nextDueDate.getDate() + paidCount * 7);
+  if (customerScheme.scheme_type === "MONTHLY") nextDueDate.setMonth(nextDueDate.getMonth() + paidCount);
+  nextDueDate.setHours(0, 0, 0, 0);
+  const dueNow = indiaDateKey(nextDueDate) <= indiaDateKey();
 
   const handlePay = async () => {
     try {
       setLoading(true);
-      if (totalAmount > pendingAmount) {
-        Alert.alert(
-          "Invalid Amount",
-          `You can pay a maximum of ₹${pendingAmount.toLocaleString("en-IN")}.`,
-        );
+      if (!dueNow) {
+        Alert.alert("Installment not due", `The next installment is due on ${indiaDisplayDate(nextDueDate)}.`);
         return;
       }
 
@@ -62,18 +65,17 @@ export default function PaymentScreen({
         customerScheme._id,
         totalAmount,
       );
-      console.log("1st passed ");
-      console.log(order);
-
-      const paymentResult = await PaymentService.openPayment(order);
-      console.log("2nd passed");
-
-      if (!paymentResult.success) {
-        Alert.alert("Payment Cancelled", "Payment was cancelled.");
+      if (Platform.OS !== "web") {
+        router.push({ pathname: "/wallet/razorpay-checkout", params: { order: JSON.stringify(order), customerSchemeId: customerScheme._id, customer: JSON.stringify(customer || {}) } });
         return;
       }
+      const paymentResult = await PaymentService.openPayment(order, customer || {});
 
-      console.log(paymentResult.payment);
+      if (!paymentResult.success) {
+        const paymentError: any = paymentResult.error;
+        router.push({ pathname: "/wallet/payment-result", params: { status: paymentResult.cancelled ? "cancelled" : "failed", customerSchemeId: customerScheme._id, orderId: order.orderId, message: paymentResult.cancelled ? "You closed checkout. No amount was charged." : paymentError?.description || paymentError?.message || "Payment could not be completed." } });
+        return;
+      }
 
       /**
        * Returns
@@ -83,13 +85,7 @@ export default function PaymentScreen({
        * razorpay_signature
        */
 
-      Alert.alert(
-        "Payment Successful",
-        paymentResult.payment.razorpay_payment_id,
-      );
-
-      // Next Step
-      // await CustomerSchemeService.verifyPayment(...)
+      router.push({ pathname: "/wallet/payment-result", params: { status: "processing", customerSchemeId: customerScheme._id, orderId: order.orderId, paymentId: paymentResult.payment.razorpay_payment_id } });
     } catch (err) {
       console.error(err);
       Alert.alert("Payment Failed", "Unable to initiate payment.");
@@ -125,40 +121,13 @@ export default function PaymentScreen({
           <Text style={paymentStyles.label}>{content.schemeLabel}</Text>
           <Text style={paymentStyles.value}>{customerScheme.scheme_name}</Text>
 
-          <Text style={paymentStyles.label}>{content.amountLabel}</Text>
+          <Text style={paymentStyles.label}>{customerScheme.scheme_type} INSTALLMENT</Text>
           <Text style={paymentStyles.value}>
             ₹{baseAmount.toLocaleString()}
           </Text>
 
-          <Text style={paymentStyles.label}>{content.counterLabel}</Text>
-          <View style={paymentStyles.counterRow}>
-            <TouchableOpacity
-              style={paymentStyles.counterBtn}
-              onPress={() => setMonths(Math.max(1, months - 1))}
-              disabled={loading}
-            >
-              <Text style={paymentStyles.counterText}>-</Text>
-            </TouchableOpacity>
-
-            <Text style={paymentStyles.monthsText}>{months} Month(s)</Text>
-
-            <TouchableOpacity
-              style={[
-                paymentStyles.counterBtn,
-                {
-                  opacity: loading || months >= maxMonths ? 0.5 : 1,
-                },
-              ]}
-              onPress={() => {
-                if (months < maxMonths) {
-                  setMonths(months + 1);
-                }
-              }}
-              disabled={loading || months >= maxMonths}
-            >
-              <Text style={paymentStyles.counterText}>+</Text>
-            </TouchableOpacity>
-          </View>
+          <Text style={paymentStyles.label}>NEXT DUE DATE</Text>
+          <Text style={paymentStyles.value}>{indiaDisplayDate(nextDueDate)}</Text>
 
           <View style={paymentStyles.totalBox}>
             <Text style={{ color: THEME.colors.textDark }}>
@@ -175,11 +144,11 @@ export default function PaymentScreen({
               {
                 backgroundColor: THEME.colors.goldPrimary,
                 paddingVertical: 18,
-                opacity: loading ? 0.6 : 1,
+                opacity: loading || !dueNow ? 0.6 : 1,
               },
             ]}
             onPress={handlePay}
-            disabled={loading}
+            disabled={loading || !dueNow}
           >
             {loading ? (
               <ActivityIndicator color={THEME.colors.textDark ?? "#000"} />

@@ -1,13 +1,18 @@
 import React from "react";
-import { Image, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { User } from "lucide-react-native";
+import { useRouter } from "expo-router";
 import GoldPriceCard from "../components/GoldPriceCard";
 import GoldSipCard from "../components/GoldSipCard";
 import JewelryCarousel from "../components/JewelryCarousel"; // Import here
 import RecentTransactions from "../components/RecentTransactions";
 import CustomerSchemeService from "../services/customerSchemeService";
+import { useCustomerContext } from "../context/CustomerContext";
 import { globalStyles, THEME } from "../styles/themeStyles";
 
 export default function HomeScreen() {
+  const router = useRouter();
+  const { customer } = useCustomerContext();
   const user = CustomerSchemeService.getUser();
 
   const hour = new Date().getHours();
@@ -59,7 +64,7 @@ export default function HomeScreen() {
             }}
             numberOfLines={1}
           >
-            {user?.name ?? "Guest"}
+            {user?.name ?? customer?.name ?? "Guest"}
           </Text>
 
           <Text
@@ -75,16 +80,13 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* Right Logo */}
-        <Image
-          source={require("../../assets/images/tabIcons/taradas logo.jpg")} // Replace with your logo
-          resizeMode="contain"
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 32,
-          }}
-        />
+        <TouchableOpacity
+          onPress={() => router.push("/(tabs)/profile")}
+          accessibilityLabel="Open profile"
+          style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: "#241F12", borderWidth: 1, borderColor: THEME.colors.goldPrimary }}
+        >
+          <User size={22} color={THEME.colors.goldPrimary} />
+        </TouchableOpacity>
       </View>
       <JewelryCarousel />
 

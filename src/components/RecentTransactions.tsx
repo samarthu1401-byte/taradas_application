@@ -1,10 +1,11 @@
 import { useRouter } from "expo-router";
-import { ChevronRight, TrendingUp, Wallet } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import { CheckCircle2, ChevronRight, Clock3, Wallet, XCircle } from "lucide-react-native";
+import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
 import { STRINGS } from "../constants/strings";
 import CustomerSchemeService from "../services/customerSchemeService";
+import { useCustomerContext } from "../context/CustomerContext";
 import { globalStyles, THEME } from "../styles/themeStyles";
 
 interface Transaction {
@@ -19,24 +20,34 @@ interface Transaction {
 
 export default function RecentTransactions() {
   const router = useRouter();
+  const { customer, loading: customerLoading } = useCustomerContext();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadTransactions();
-  }, []);
-
-  const loadTransactions = async () => {
+  const loadTransactions = useCallback(async () => {
     try {
       setLoading(true);
+      setError("");
       const data = await CustomerSchemeService.loadTop10Transactions();
       setTransactions(data || []);
     } catch (err) {
       console.error("Failed to load transactions", err);
+      setError("Unable to load recent transactions.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (customerLoading) return;
+    if (!customer) {
+      setTransactions([]);
+      setLoading(false);
+      return;
+    }
+    void loadTransactions();
+  }, [customer, customerLoading, loadTransactions]);
 
   if (loading) {
     return (
@@ -50,6 +61,8 @@ export default function RecentTransactions() {
       </View>
     );
   }
+
+  if (error) return <View style={[globalStyles.txSectionContainer, { padding: 20, alignItems: "center" }]}><Text style={{ color: THEME.colors.error, marginBottom: 12 }}>{error}</Text><TouchableOpacity onPress={() => void loadTransactions()}><Text style={{ color: THEME.colors.goldPrimary, fontWeight: "800" }}>RETRY</Text></TouchableOpacity></View>;
 
   return (
     <View style={globalStyles.txSectionContainer}>
@@ -88,7 +101,7 @@ export default function RecentTransactions() {
             Create your first scheme to start building your savings.
           </Text>
 
-          <TouchableOpacity style={globalStyles.createButton}>
+          <TouchableOpacity style={globalStyles.createButton} onPress={() => router.push("/(tabs)/sip")}>
             <Text style={globalStyles.createButtonText}>
               Create First Scheme
             </Text>
@@ -97,8 +110,10 @@ export default function RecentTransactions() {
       ) : (
         <View style={globalStyles.txListWrapper}>
           {transactions.map((tx) => {
-            const isCredit =
-              tx.payment_status === "REFUND" || tx.payment_status === "CREDIT";
+            const isPositive = ["SUCCESS", "PAID", "CREDIT", "REFUND"].includes(tx.payment_status);
+            const isFailed = tx.payment_status === "FAILED" || tx.payment_status === "ABANDONED";
+            const StatusIcon = isPositive ? CheckCircle2 : isFailed ? XCircle : Clock3;
+            const statusColor = isPositive ? THEME.colors.success : isFailed ? THEME.colors.error : THEME.colors.goldPrimary;
 
             return (
               <TouchableOpacity
@@ -122,9 +137,9 @@ export default function RecentTransactions() {
               >
                 <View style={globalStyles.txLeftSection}>
                   <View style={globalStyles.txIconBox}>
-                    <TrendingUp
+                    <StatusIcon
                       size={18}
-                      color={THEME.colors.goldPrimary}
+                      color={statusColor}
                       strokeWidth={1.5}
                     />
                   </View>
@@ -143,7 +158,7 @@ export default function RecentTransactions() {
                     style={[
                       globalStyles.txAmountText,
                       {
-                        color: isCredit
+                        color: isPositive
                           ? THEME.colors.success
                           : THEME.colors.error,
                       },

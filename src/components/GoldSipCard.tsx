@@ -88,7 +88,7 @@ export default function GoldSipCard() {
 
               <View>
                 <Text style={globalStyles.sipStatLabel}>
-                  {STRINGS.home.monthlySip}
+                  {customerScheme.scheme_type} SIP
                 </Text>
 
                 <Text style={globalStyles.sipStatValue}>

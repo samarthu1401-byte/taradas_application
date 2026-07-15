@@ -25,7 +25,7 @@ export default function TransactionDetailScreen({
   onBack,
 }: TransactionDetailProps) {
   const isSuccess = status === "SUCCESS";
-  const isFailed = status === "FAILED";
+  const isFailed = status === "FAILED" || status === "ABANDONED";
 
   const StatusIcon = isSuccess ? CheckCircle2 : isFailed ? XCircle : Clock;
 

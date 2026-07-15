@@ -1,4 +1,4 @@
-package com.anonymous.studentERP
+package com.anonymous.Taradas
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.os.Build

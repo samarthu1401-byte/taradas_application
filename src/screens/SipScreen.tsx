@@ -3,8 +3,10 @@ import { ScrollView, Text, View } from "react-native";
 import SipActivePlanCard from "../components/SipActivePlanCard";
 import SipExplorePlans from "../components/SipExplorePlans";
 import { globalStyles, THEME } from "../styles/themeStyles";
+import { useCustomerContext } from "../context/CustomerContext";
 
 export default function SipScreen() {
+  useCustomerContext();
   const scrollRef = useRef<ScrollView>(null);
   const [targetY, setTargetY] = useState(0);
 
@@ -19,7 +21,7 @@ export default function SipScreen() {
         <Text style={globalStyles.greetingText}>INVESTMENT</Text>
         <Text style={globalStyles.userNameText}>Gold Savings SIP</Text>
         <Text style={[globalStyles.sipSubtitle, { fontSize: 13, color: THEME.colors.goldMuted }]}>
-          Save monthly, accumulate gold, earn bonuses
+          Save on your schedule and accumulate gold with every confirmed installment
         </Text>
       </View>
 

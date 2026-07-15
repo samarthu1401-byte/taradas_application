@@ -12,6 +12,23 @@ query GetGoldRate {
     }
 }
 `;
+export const getMyCustomer = /* GraphQL */ `
+  query GetMyCustomer {
+    getMyCustomer {
+      userId
+      customerId
+      name
+      email
+      phoneNumber
+      address
+      city
+      pincode
+      pancardNo
+      createdOn
+      active
+    }
+  }
+`;
 export const getSchemes = `
 query GetSchemes {
   getSchemes {
@@ -118,6 +135,25 @@ export const getSchemeTransactions = /* GraphQL */ `
       installments_covered
       createdAt
       updatedAt
+    }
+  }
+`;
+
+export const getReferralStatus = /* GraphQL */ `
+  query GetReferralStatus {
+    getReferralStatus {
+      user_id
+      referral_code
+      wallet_points
+      referral_history {
+        referral_code
+        referrer_user_id
+        referred_user_id
+        payment_transaction_id
+        points_awarded
+        status
+        awarded_at
+      }
     }
   }
 `;
