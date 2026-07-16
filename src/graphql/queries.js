@@ -101,26 +101,6 @@ export const getAllTransactions = /* GraphQL */ `
     }
   }
 `;
-export const getUser = /* GraphQL */ `
-  query GetUser($userId: String!) {
-    getUser(userId: $userId) {
-      userId
-      name
-      email
-      dob
-      phoneNumber
-      address
-      city
-      pincode
-      aadharcardNo
-      pancardNo
-      createdOn
-      active
-      expiredOn
-    }
-  }
-`;
-
 export const getSchemeTransactions = /* GraphQL */ `
   query GetSchemeTransactions($customerSchemeId: String!) {
     getSchemeTransactions(customerSchemeId: $customerSchemeId) {
