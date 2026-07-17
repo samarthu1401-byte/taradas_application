@@ -1,7 +1,9 @@
-import { ArrowLeft, ShieldCheck } from "lucide-react-native";
-import React, { useRef, useState } from "react";
+import { ArrowLeft, ShieldCheck, Fingerprint } from "lucide-react-native";
+import React, { useRef, useState, useEffect } from "react";
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "react-native";
+import * as Haptics from "expo-haptics";
 import { globalStyles, THEME } from "../styles/themeStyles";
+import BiometricService from "../services/biometricService";
 
 type MpinEntryProps = {
   title: string;
@@ -11,18 +13,54 @@ type MpinEntryProps = {
   onUsePassword?: () => void | Promise<void>;
   confirmEntry?: boolean;
   onBack?: () => void;
+  biometricAllowed?: boolean;
+  onBiometricSuccess?: () => void | Promise<void>;
 };
 
-export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit, onUsePassword, confirmEntry = false, onBack }: MpinEntryProps) {
+export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit, onUsePassword, confirmEntry = false, onBack, biometricAllowed = false, onBiometricSuccess }: MpinEntryProps) {
   const [mpin, setMpin] = useState("");
   const [firstMpin, setFirstMpin] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [biometricsAvailable, setBiometricsAvailable] = useState(false);
   const inputRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    void (async () => {
+      const available = biometricAllowed && await BiometricService.isEnabled();
+      setBiometricsAvailable(available);
+    })();
+  }, [biometricAllowed]);
+
+  const handleBiometricAuth = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      if (onBiometricSuccess) {
+        await onBiometricSuccess();
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } catch (cause: any) {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setError(cause?.message || "Biometric unlock failed. Use your MPIN instead.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMpinChange = (value: string) => {
+    const cleanValue = value.replace(/\D/g, "").slice(0, 6);
+    if (cleanValue.length > mpin.length) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    setMpin(cleanValue);
+    if (error) setError("");
+  };
 
   const submit = async () => {
     if (!/^[0-9]{6}$/.test(mpin)) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setError("Enter your 6-digit MPIN.");
       inputRef.current?.focus();
       return;
@@ -45,7 +83,9 @@ export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit
     setError("");
     try {
       await onSubmit(mpin);
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (cause: any) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setMpin("");
       setError(cause?.message || "MPIN verification failed.");
       inputRef.current?.focus();
@@ -75,7 +115,7 @@ export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit
         <TextInput
           ref={inputRef}
           value={mpin}
-          onChangeText={(value) => { setMpin(value.replace(/\D/g, "").slice(0, 6)); if (error) setError(""); }}
+          onChangeText={handleMpinChange}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           keyboardType="number-pad"
@@ -87,9 +127,26 @@ export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit
         />
 
         <Text style={{ color: THEME.colors.error, textAlign: "center", minHeight: 20, marginBottom: 8 }}>{error}</Text>
-        <TouchableOpacity style={[globalStyles.glowButton, loading && globalStyles.glowButtonDisabled]} disabled={loading} onPress={submit}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={globalStyles.glowButtonText}>{confirmEntry && !firstMpin ? "CONTINUE" : actionLabel}</Text>}
-        </TouchableOpacity>
+
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <TouchableOpacity
+            style={[globalStyles.glowButton, { flex: 1 }, loading && globalStyles.glowButtonDisabled]}
+            disabled={loading}
+            onPress={submit}
+          >
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={globalStyles.glowButtonText}>{confirmEntry && !firstMpin ? "CONTINUE" : actionLabel}</Text>}
+          </TouchableOpacity>
+
+          {biometricsAvailable && !confirmEntry && (
+            <TouchableOpacity
+              onPress={handleBiometricAuth}
+              style={[globalStyles.glowButton, { width: 56, backgroundColor: "transparent", borderWidth: 1, borderColor: THEME.colors.goldPrimary }]}
+            >
+              <Fingerprint size={24} color={THEME.colors.goldPrimary} />
+            </TouchableOpacity>
+          )}
+        </View>
+
         {onUsePassword ? <TouchableOpacity onPress={() => void onUsePassword()} style={{ marginTop: 18 }}><Text style={[globalStyles.infoText, { color: THEME.colors.goldPrimary, textAlign: "center" }]}>Forgot MPIN? Reset using password</Text></TouchableOpacity> : null}
       </View>
     </View>

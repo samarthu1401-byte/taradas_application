@@ -4,13 +4,36 @@ import { TrendingUp, TrendingDown } from "lucide-react-native";
 import { globalStyles, THEME } from "../styles/themeStyles";
 import { STRINGS } from "../constants/strings";
 import GoldRateService from "../services/goldRateService";
+import { Skeleton } from "./ui/Skeleton";
 
-export default function GoldPriceCard() {
+interface GoldPriceCardProps {
+  loading?: boolean;
+}
 
+export default function GoldPriceCard({ loading }: GoldPriceCardProps) {
   const goldRates = GoldRateService.getGoldRates();
 
+  if (loading) {
+    return (
+      <View style={globalStyles.cardContainer}>
+        <Skeleton width={100} height={12} style={{ marginBottom: 12 }} />
+        <Skeleton width={180} height={32} style={{ marginBottom: 8 }} />
+        <Skeleton width={140} height={12} style={{ marginBottom: 20 }} />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Skeleton width={80} height={24} borderRadius={12} />
+          <Skeleton width={100} height={12} style={{ marginTop: 6 }} />
+        </View>
+      </View>
+    );
+  }
+
   if (!goldRates || goldRates.length === 0) {
-    return null;
+    return (
+      <View style={globalStyles.cardContainer}>
+        <Text style={globalStyles.cardLabel}>TODAY&apos;S GOLD RATE</Text>
+        <Text style={{ color: THEME.colors.textSecondary, marginTop: 10 }}>Gold rate is temporarily unavailable.</Text>
+      </View>
+    );
   }
 
   const today = goldRates[0];

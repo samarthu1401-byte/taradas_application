@@ -1,10 +1,11 @@
+import "react-native-get-random-values";
 import { Amplify } from "aws-amplify";
 import { fetchAuthSession, getCurrentUser, signOut } from "aws-amplify/auth";
 import { Hub } from "aws-amplify/utils";
 import { Stack } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { StatusBar, View } from "react-native";
-import "react-native-get-random-values";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, StatusBar, View } from "react-native";
+
 import awsConfig from "../../aws-exports";
 import AppSplashScreen from "../components/AppSplashScreen";
 import { CustomerProvider } from "../context/CustomerContext";
@@ -12,29 +13,42 @@ import LoginScreen from "../screens/LoginScreen";
 import MpinEntryScreen from "../screens/MpinEntryScreen";
 import PasswordRecoveryScreen from "../screens/PasswordRecoveryScreen";
 import { authService } from "../services/authService";
+import BiometricService from "../services/biometricService";
 import { globalStyles, THEME } from "../styles/themeStyles";
+import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 
 Amplify.configure(awsConfig);
 
 type AuthView = "login" | "reset" | "new-password" | "setup-mpin" | "unlock-mpin" | "app";
 
 export default function RootLayout() {
+  return (
+    <ErrorBoundary>
+      <LayoutContent />
+    </ErrorBoundary>
+  );
+}
+
+function LayoutContent() {
   const [authenticated, setAuthenticated] = useState(false);
   const [bootstrapping, setBootstrapping] = useState(true);
   const [showSplash, setShowSplash] = useState(true);
   const [authView, setAuthView] = useState<AuthView>("login");
   const [customerId, setCustomerId] = useState("");
+  const customSignInInProgress = useRef(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 5000);
     return () => clearTimeout(timer);
   }, []);
 
+
   useEffect(() => {
     const restoreSession = async () => {
       try {
         const user = await getCurrentUser();
-        await fetchAuthSession();
+        const session = await fetchAuthSession();
+        if (!session.tokens?.accessToken) throw new Error("Session expired");
         const username = user.username.trim().toUpperCase();
         setCustomerId(username);
         setAuthenticated(true);
@@ -59,6 +73,7 @@ export default function RootLayout() {
 
   useEffect(() => Hub.listen("auth", ({ payload }) => {
     if (payload.event !== "signedOut") return;
+    if (customSignInInProgress.current) return;
     void authService.getMpinCustomerId().then((mpinCustomerId) => {
       if (mpinCustomerId) {
         setCustomerId(mpinCustomerId);
@@ -71,6 +86,8 @@ export default function RootLayout() {
       }
     });
   }), []);
+
+
 
   if (showSplash) return <AppSplashScreen />;
 
@@ -141,9 +158,34 @@ export default function RootLayout() {
           subtitle={setup ? "Set a 6-digit MPIN for secure access on this device." : `Enter your MPIN to unlock ${customerId}.`}
           actionLabel={setup ? "ENABLE MPIN" : "UNLOCK"}
           confirmEntry={setup}
+          biometricAllowed={!setup}
+          onBiometricSuccess={async () => {
+            customSignInInProgress.current = true;
+            try {
+              await authService.signInWithBiometric();
+              setAuthenticated(true);
+              setAuthView("app");
+            } finally {
+              customSignInInProgress.current = false;
+            }
+          }}
           onSubmit={async (mpin) => {
-            if (setup) await authService.setupMpin(customerId, mpin);
-            else await authService.signInWithMpin(mpin);
+            if (setup) {
+              await authService.setupMpin(customerId, mpin);
+              if (await BiometricService.canUse()) {
+                Alert.alert("Enable biometric unlock?", "Use Face ID or fingerprint while your secure session is active.", [
+                  { text: "Not now", style: "cancel" },
+                  { text: "Enable", onPress: () => void authService.enableBiometric().catch((cause: any) => Alert.alert("Unable to enable biometrics", cause?.errors?.[0]?.message || cause?.message || "Please try again.")) },
+                ]);
+              }
+            } else {
+              customSignInInProgress.current = true;
+              try {
+                await authService.signInWithMpin(mpin);
+              } finally {
+                customSignInInProgress.current = false;
+              }
+            }
             setAuthenticated(true);
             setAuthView("app");
           }}

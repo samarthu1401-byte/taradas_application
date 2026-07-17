@@ -12,7 +12,7 @@ import { globalStyles, THEME } from "../styles/themeStyles";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { customer } = useCustomerContext();
+  const { customer, loading } = useCustomerContext();
   const user = CustomerSchemeService.getUser();
 
   const hour = new Date().getHours();
@@ -90,8 +90,8 @@ export default function HomeScreen() {
       </View>
       <JewelryCarousel />
 
-      <GoldPriceCard />
-      <GoldSipCard />
+      <GoldPriceCard loading={loading} />
+      <GoldSipCard loading={loading} />
       <RecentTransactions />
     </ScrollView>
   );

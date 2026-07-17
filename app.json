@@ -2,7 +2,7 @@
   "expo": {
     "name": "Taradas",
     "slug": "Taradas",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "taradas",
@@ -14,7 +14,8 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.taradas.app"
+      "package": "com.taradas.app",
+      "allowBackup": false
     },
     "web": {
       "output": "static",
@@ -25,18 +26,26 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#AF175F",
+          "backgroundColor": "#0F0D0A",
           "android": {
-            "image": "./assets/images/splash-icon.png",
-            "imageWidth": 190
+            "backgroundColor": "#0F0D0A",
+            "drawable": {
+              "icon": "./assets/splash-empty.xml"
+            }
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Taradas to use Face ID for secure app unlock."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": false
     },
     "extra": {
       "router": {},

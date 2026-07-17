@@ -8,11 +8,35 @@ import SchemeService from "../services/schemeService";
 import { STRINGS } from "../constants/strings";
 import { globalStyles, THEME } from "../styles/themeStyles";
 import React from "react";
+import { Skeleton } from "./ui/Skeleton";
 
-export default function GoldSipCard() {
+interface GoldSipCardProps {
+  loading?: boolean;
+}
+
+export default function GoldSipCard({ loading }: GoldSipCardProps) {
   const router = useRouter();
 
   const customerSchemes = CustomerSchemeService.getCustomerSchemes();
+
+  if (loading) {
+    return (
+      <View style={{ marginBottom: 24 }}>
+        <Skeleton width={120} height={12} style={{ marginBottom: 16, marginLeft: 2 }} />
+        <View style={globalStyles.cardContainer}>
+          <View style={[globalStyles.sipHeaderRow, { marginBottom: 20 }]}>
+            <Skeleton width={150} height={16} />
+            <Skeleton width={20} height={20} borderRadius={10} />
+          </View>
+          <View style={globalStyles.sipStatsRow}>
+            <View style={{ flex: 1 }}><Skeleton width={60} height={10} style={{ marginBottom: 6 }} /><Skeleton width={80} height={16} /></View>
+            <View style={{ flex: 1 }}><Skeleton width={60} height={10} style={{ marginBottom: 6 }} /><Skeleton width={80} height={16} /></View>
+            <View style={{ flex: 1 }}><Skeleton width={60} height={10} style={{ marginBottom: 6 }} /><Skeleton width={80} height={16} /></View>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   if (customerSchemes.length === 0) {
     return null;

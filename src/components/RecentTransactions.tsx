@@ -1,12 +1,13 @@
 import { useRouter } from "expo-router";
 import { CheckCircle2, ChevronRight, Clock3, Wallet, XCircle } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 
 import { STRINGS } from "../constants/strings";
 import CustomerSchemeService from "../services/customerSchemeService";
 import { useCustomerContext } from "../context/CustomerContext";
 import { globalStyles, THEME } from "../styles/themeStyles";
+import { Skeleton } from "./ui/Skeleton";
 
 interface Transaction {
   _id: string;
@@ -51,13 +52,27 @@ export default function RecentTransactions() {
 
   if (loading) {
     return (
-      <View
-        style={[
-          globalStyles.txSectionContainer,
-          { alignItems: "center", padding: 20 },
-        ]}
-      >
-        <ActivityIndicator color={THEME.colors.goldPrimary} />
+      <View style={globalStyles.txSectionContainer}>
+        <View style={[globalStyles.sipHeaderRow, { marginBottom: 12 }]}>
+          <Skeleton width={120} height={12} />
+        </View>
+        <View style={globalStyles.txListWrapper}>
+          {[1, 2, 3].map((i) => (
+            <View key={i} style={[globalStyles.txRow, { borderBottomWidth: i === 3 ? 0 : 1 }]}>
+              <View style={globalStyles.txLeftSection}>
+                <Skeleton width={40} height={40} borderRadius={20} />
+                <View>
+                  <Skeleton width={120} height={14} style={{ marginBottom: 4 }} />
+                  <Skeleton width={80} height={10} />
+                </View>
+              </View>
+              <View style={globalStyles.txRightSection}>
+                <Skeleton width={60} height={14} style={{ marginBottom: 4 }} />
+                <Skeleton width={50} height={10} />
+              </View>
+            </View>
+          ))}
+        </View>
       </View>
     );
   }

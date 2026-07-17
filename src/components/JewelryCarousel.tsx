@@ -1,22 +1,21 @@
 import React from "react";
 import {
     Dimensions,
-    ImageBackground,
     StyleSheet,
     Text,
     View,
 } from "react-native";
+import { Image } from "expo-image";
 import Carousel from "react-native-reanimated-carousel";
 
 const width = Dimensions.get("window").width;
-// components/JewelryCarousel.tsx
 
 const data = [
   {
     id: 1,
     title: "EXQUISITE CRAFTSMANSHIP",
     subtitle: "Timeless gold jewelry, handcrafted in Davanagere.",
-    image: require("../../assets/images/elegance.jpg"), // Add your image paths here
+    image: require("../../assets/images/elegance.jpg"),
   },
   {
     id: 2,
@@ -31,6 +30,7 @@ const data = [
     image: require("../../assets/images/elegance2.jpg"),
   },
 ];
+
 export default function JewelryCarousel() {
   return (
     <View style={styles.container}>
@@ -42,18 +42,19 @@ export default function JewelryCarousel() {
         data={data}
         scrollAnimationDuration={2000}
         renderItem={({ item }) => (
-          <ImageBackground
-            source={item.image}
-            style={styles.card}
-            imageStyle={styles.imageStyle}
-          >
-            {/* Dark overlay for readability */}
+          <View style={styles.card}>
+            <Image
+              source={item.image}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={1000}
+            />
             <View style={styles.overlay}>
               <Text style={styles.title}>{item.title}</Text>
               <View style={styles.divider} />
               <Text style={styles.subtitle}>{item.subtitle}</Text>
             </View>
-          </ImageBackground>
+          </View>
         )}
       />
     </View>
@@ -68,16 +69,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     backgroundColor: "#000",
+    borderRadius: 16, // Added border radius for "next level" look
   },
-  imageStyle: { borderRadius: 0 },
   overlay: {
-    backgroundColor: "rgba(0, 0, 0, 0.5)", // Adds depth, helps text pop
+    backgroundColor: "rgba(0, 0, 0, 0.4)", // Slightly lighter overlay
     padding: 32,
     flex: 1,
     justifyContent: "center",
   },
   title: {
-    color: "#E5C185", // Soft Gold
+    color: "#E5C185",
     fontSize: 16,
     fontWeight: "800",
     letterSpacing: 4,

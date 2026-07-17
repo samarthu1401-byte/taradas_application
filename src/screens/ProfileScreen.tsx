@@ -1,10 +1,12 @@
-import { ChevronRight, Edit3, ExternalLink, FileText, Gift, Info, KeyRound, LogOut, Mail, Phone, ShieldCheck, User } from "lucide-react-native";
+import { ChevronRight, Edit3, ExternalLink, FileText, Fingerprint, Gift, Info, KeyRound, LogOut, Mail, Phone, ShieldCheck, User } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import React, { useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, ScrollView, Switch, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { THEME } from "../styles/themeStyles";
+import BiometricService from "../services/biometricService";
+import { authService } from "../services/authService";
 
 type Profile = { name: string; customerId?: string; email?: string; phoneNumber?: string };
 
@@ -12,6 +14,31 @@ export default function ProfileScreen({ onEditProfile, onSignOut, profile }: { o
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [updatingBiometric, setUpdatingBiometric] = useState(false);
+
+  useEffect(() => {
+    void BiometricService.isEnabled().then(setBiometricEnabled);
+  }, []);
+
+  const updateBiometric = async (enabled: boolean) => {
+    if (updatingBiometric) return;
+    setUpdatingBiometric(true);
+    try {
+      if (!enabled) {
+        await authService.disableBiometric();
+        setBiometricEnabled(false);
+        return;
+      }
+      await authService.enableBiometric();
+      setBiometricEnabled(true);
+      Alert.alert("Biometric unlock enabled", "You can use your fingerprint or Face ID the next time you unlock Taradas.");
+    } catch (cause: any) {
+      Alert.alert("Unable to update biometrics", cause?.errors?.[0]?.message || cause?.message || "Please try again.");
+    } finally {
+      setUpdatingBiometric(false);
+    }
+  };
   const confirmSignOut = () => Alert.alert("Sign out?", "You can securely unlock again with your MPIN on this device.", [
     { text: "Cancel", style: "cancel" },
     { text: "Sign Out", style: "destructive", onPress: async () => { setSigningOut(true); try { await onSignOut(); } finally { setSigningOut(false); } } },
@@ -47,6 +74,14 @@ export default function ProfileScreen({ onEditProfile, onSignOut, profile }: { o
       <TouchableOpacity onPress={() => router.push("/mpin-settings" as any)} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#211D15", padding: 18, borderRadius: 18, marginBottom: 14, borderWidth: 1, borderColor: "#3B3222" }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><KeyRound size={20} color={THEME.colors.goldPrimary} /><View><Text style={{ color: THEME.colors.white, fontSize: 16, fontWeight: "700" }}>Change MPIN</Text><Text style={{ color: THEME.colors.textSecondary, fontSize: 12, marginTop: 3 }}>Create and confirm a new 6-digit MPIN</Text></View></View><ChevronRight size={20} color={THEME.colors.goldPrimary} />
       </TouchableOpacity>
+
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#211D15", padding: 18, borderRadius: 18, marginBottom: 14, borderWidth: 1, borderColor: "#3B3222" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1, paddingRight: 12 }}>
+          <Fingerprint size={21} color={THEME.colors.goldPrimary} />
+          <View style={{ flex: 1 }}><Text style={{ color: THEME.colors.white, fontSize: 16, fontWeight: "700" }}>Biometric unlock</Text><Text style={{ color: THEME.colors.textSecondary, fontSize: 12, marginTop: 3 }}>Use fingerprint or Face ID to unlock</Text></View>
+        </View>
+        {updatingBiometric ? <ActivityIndicator color={THEME.colors.goldPrimary} /> : <Switch value={biometricEnabled} onValueChange={(value) => void updateBiometric(value)} trackColor={{ false: "#3B3222", true: "rgba(212,175,55,0.45)" }} thumbColor={biometricEnabled ? THEME.colors.goldPrimary : "#8B8375"} />}
+      </View>
 
       <View style={{ backgroundColor: "#17140F", borderRadius: 18, borderWidth: 1, borderColor: "#302A20", overflow: "hidden", marginTop: 4, marginBottom: 14 }}>
         <TouchableOpacity onPress={() => router.push("/about")} style={{ flexDirection: "row", alignItems: "center", padding: 17, borderBottomWidth: 1, borderBottomColor: "#302A20" }}><Info size={19} color={THEME.colors.goldPrimary} /><Text style={{ flex: 1, color: THEME.colors.white, fontSize: 15, fontWeight: "700", marginLeft: 12 }}>About us</Text><ChevronRight size={17} color={THEME.colors.textSecondary} /></TouchableOpacity>
