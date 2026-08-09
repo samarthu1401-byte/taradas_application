@@ -1,33 +1,44 @@
-import { confirmResetPassword, confirmSignIn, getCurrentUser, resetPassword, signIn, signOut } from "aws-amplify/auth";
+import {
+  confirmResetPassword,
+  confirmSignIn,
+  getCurrentUser,
+  resetPassword,
+  signIn,
+  signOut,
+} from "aws-amplify/auth";
 import { generateClient } from "aws-amplify/api";
-import * as Crypto from "expo-crypto";
-import * as SecureStore from "expo-secure-store";
-import { Platform } from "react-native";
 import BiometricService from "./biometricService";
 
 const DEVICE_KEY = "taradas.mpin.device.v1";
+
 type DeviceCredential = { customerId: string; deviceId: string; deviceSecret: string };
-let webDeviceCredential: DeviceCredential | null = null;
+
+const hasWindow = () => typeof window !== "undefined";
+
+function randomSecret() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function randomId() {
+  return crypto.randomUUID();
+}
 
 async function getDeviceCredential(): Promise<DeviceCredential | null> {
-  if (Platform.OS === "web") return webDeviceCredential;
-  const saved = await SecureStore.getItemAsync(DEVICE_KEY, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
-  return saved ? JSON.parse(saved) : null;
+  if (!hasWindow()) return null;
+  const saved = window.localStorage.getItem(DEVICE_KEY);
+  return saved ? (JSON.parse(saved) as DeviceCredential) : null;
 }
 
 async function saveDeviceCredential(credential: DeviceCredential | null) {
-  if (Platform.OS === "web") {
-    webDeviceCredential = credential;
-    return;
-  }
+  if (!hasWindow()) return;
   if (credential) {
-    await SecureStore.setItemAsync(DEVICE_KEY, JSON.stringify(credential), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+    window.localStorage.setItem(DEVICE_KEY, JSON.stringify(credential));
   } else {
-    await SecureStore.deleteItemAsync(DEVICE_KEY);
+    window.localStorage.removeItem(DEVICE_KEY);
   }
 }
-
-const randomSecret = () => Crypto.getRandomValues(new Uint8Array(32)).reduce((value, byte) => value + byte.toString(16).padStart(2, "0"), "");
 
 async function beginCustomSignIn(customerId: string, challengeAnswer: string) {
   try {
@@ -36,8 +47,15 @@ async function beginCustomSignIn(customerId: string, challengeAnswer: string) {
   } catch {
     // No active Cognito session.
   }
-  const started = await signIn({ username: customerId, options: { authFlowType: "CUSTOM_WITHOUT_SRP" } });
-  if (started.nextStep.signInStep !== "CONFIRM_SIGN_IN_WITH_CUSTOM_CHALLENGE") throw new Error("Secure sign-in is unavailable.");
+
+  const started = await signIn({
+    username: customerId,
+    options: { authFlowType: "CUSTOM_WITHOUT_SRP" },
+  });
+  if (started.nextStep.signInStep !== "CONFIRM_SIGN_IN_WITH_CUSTOM_CHALLENGE") {
+    throw new Error("Secure sign-in is unavailable.");
+  }
+
   const completed = await confirmSignIn({ challengeResponse: challengeAnswer });
   if (!completed.isSignedIn) throw new Error("Authentication failed.");
   return completed;
@@ -88,11 +106,21 @@ export const authService = {
   async enableBiometric() {
     const credential = await getDeviceCredential();
     if (!credential) throw new Error("Set up MPIN before enabling biometric unlock.");
-    if (!(await BiometricService.canUse())) throw new Error("Add a fingerprint or Face ID in your phone settings first.");
-    if (!(await BiometricService.authenticate())) throw new Error("Biometric verification was cancelled.");
-    const biometricCredential = { customerId: credential.customerId, deviceId: credential.deviceId, biometricSecret: randomSecret() };
+    const biometricCredential = {
+      customerId: credential.customerId,
+      deviceId: credential.deviceId,
+      biometricSecret: randomSecret(),
+    };
     const client = generateClient();
-    await client.graphql({ query: `mutation SetupMyBiometric($deviceId: String!, $biometricSecret: String, $enabled: Boolean!) { setupMyBiometric(deviceId: $deviceId, biometricSecret: $biometricSecret, enabled: $enabled) { success message } }`, variables: { deviceId: credential.deviceId, biometricSecret: biometricCredential.biometricSecret, enabled: true }, authMode: "userPool" });
+    await client.graphql({
+      query: `mutation SetupMyBiometric($deviceId: String!, $biometricSecret: String, $enabled: Boolean!) { setupMyBiometric(deviceId: $deviceId, biometricSecret: $biometricSecret, enabled: $enabled) { success message } }`,
+      variables: {
+        deviceId: credential.deviceId,
+        biometricSecret: biometricCredential.biometricSecret,
+        enabled: true,
+      },
+      authMode: "userPool",
+    });
     await BiometricService.saveCredential(biometricCredential);
   },
 
@@ -101,7 +129,11 @@ export const authService = {
     if (credential) {
       const client = generateClient();
       try {
-        await client.graphql({ query: `mutation SetupMyBiometric($deviceId: String!, $enabled: Boolean!) { setupMyBiometric(deviceId: $deviceId, enabled: $enabled) { success message } }`, variables: { deviceId: credential.deviceId, enabled: false }, authMode: "userPool" });
+        await client.graphql({
+          query: `mutation SetupMyBiometric($deviceId: String!, $enabled: Boolean!) { setupMyBiometric(deviceId: $deviceId, enabled: $enabled) { success message } }`,
+          variables: { deviceId: credential.deviceId, enabled: false },
+          authMode: "userPool",
+        });
       } catch {
         // Local biometric credentials must still be removed if the backend is unavailable.
       }
@@ -112,9 +144,17 @@ export const authService = {
   async setupMpin(customerId: string, mpin: string) {
     if (!/^[0-9]{6}$/.test(mpin)) throw new Error("MPIN must contain exactly 6 digits.");
     const normalizedCustomerId = customerId.trim().toUpperCase();
-    const credential: DeviceCredential = { customerId: normalizedCustomerId, deviceId: Crypto.randomUUID(), deviceSecret: Crypto.getRandomValues(new Uint8Array(32)).reduce((value, byte) => value + byte.toString(16).padStart(2, "0"), "") };
+    const credential: DeviceCredential = {
+      customerId: normalizedCustomerId,
+      deviceId: randomId(),
+      deviceSecret: randomSecret(),
+    };
     const client = generateClient();
-    await client.graphql({ query: `mutation SetupMyMpin($deviceId: String!, $deviceSecret: String!, $mpin: String!) { setupMyMpin(deviceId: $deviceId, deviceSecret: $deviceSecret, mpin: $mpin) { success message } }`, variables: { deviceId: credential.deviceId, deviceSecret: credential.deviceSecret, mpin }, authMode: "userPool" });
+    await client.graphql({
+      query: `mutation SetupMyMpin($deviceId: String!, $deviceSecret: String!, $mpin: String!) { setupMyMpin(deviceId: $deviceId, deviceSecret: $deviceSecret, mpin: $mpin) { success message } }`,
+      variables: { deviceId: credential.deviceId, deviceSecret: credential.deviceSecret, mpin },
+      authMode: "userPool",
+    });
     await saveDeviceCredential(credential);
   },
 
@@ -122,9 +162,15 @@ export const authService = {
     if (!/^[0-9]{6}$/.test(mpin)) throw new Error("MPIN must contain exactly 6 digits.");
     const normalizedCustomerId = customerId.trim().toUpperCase();
     const credential = await getDeviceCredential();
-    if (!credential || credential.customerId !== normalizedCustomerId) throw new Error("MPIN is not configured on this device.");
+    if (!credential || credential.customerId !== normalizedCustomerId) {
+      throw new Error("MPIN is not configured on this device.");
+    }
     const client = generateClient();
-    await client.graphql({ query: `mutation SetupMyMpin($deviceId: String!, $deviceSecret: String!, $mpin: String!) { setupMyMpin(deviceId: $deviceId, deviceSecret: $deviceSecret, mpin: $mpin) { success message } }`, variables: { deviceId: credential.deviceId, deviceSecret: credential.deviceSecret, mpin }, authMode: "userPool" });
+    await client.graphql({
+      query: `mutation SetupMyMpin($deviceId: String!, $deviceSecret: String!, $mpin: String!) { setupMyMpin(deviceId: $deviceId, deviceSecret: $deviceSecret, mpin: $mpin) { success message } }`,
+      variables: { deviceId: credential.deviceId, deviceSecret: credential.deviceSecret, mpin },
+      authMode: "userPool",
+    });
   },
 
   async signInWithMpin(mpin: string) {
@@ -133,7 +179,9 @@ export const authService = {
     try {
       return await beginCustomSignIn(credential.customerId, `${credential.deviceId}|${credential.deviceSecret}|${mpin}`);
     } catch (cause: any) {
-      if (cause?.name === "NotAuthorizedException") throw new Error("Incorrect MPIN or the account is temporarily locked.");
+      if (cause?.name === "NotAuthorizedException") {
+        throw new Error("Incorrect MPIN or the account is temporarily locked.");
+      }
       throw cause;
     }
   },
@@ -143,7 +191,9 @@ export const authService = {
     try {
       return await beginCustomSignIn(credential.customerId, `${credential.deviceId}|${credential.biometricSecret}|BIOMETRIC`);
     } catch (cause: any) {
-      if (cause?.name === "NotAuthorizedException") throw new Error("Biometric sign-in is unavailable. Use your MPIN.");
+      if (cause?.name === "NotAuthorizedException") {
+        throw new Error("Biometric sign-in is unavailable. Use your MPIN.");
+      }
       throw cause;
     }
   },
