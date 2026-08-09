@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CreateSchemeScreen from "../../screens/CreateSchemeScreen";
 import React from "react";
 import { globalStyles, THEME } from "../../styles/themeStyles";
 import RouteErrorState from "../../components/RouteErrorState";
+import ThemedStatusBar from "../../components/ThemedStatusBar";
 
 export default function SchemeEnrollRoute() {
   const router = useRouter();
@@ -19,7 +19,7 @@ export default function SchemeEnrollRoute() {
       style={[globalStyles.safeArea, { backgroundColor: THEME.colors.background }]}
       edges={["top", "left", "right"]}
     >
-      <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+      <ThemedStatusBar />
       <CreateSchemeScreen schemeData={schemeData} />
     </SafeAreaView>
   );

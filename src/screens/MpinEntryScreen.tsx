@@ -3,7 +3,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { globalStyles, THEME } from "../styles/themeStyles";
-import BiometricService from "../services/biometricService";
+import BiometricService, { isUserCancelError } from "../services/biometricService";
 
 type MpinEntryProps = {
   title: string;
@@ -42,6 +42,10 @@ export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } catch (cause: any) {
+      if (isUserCancelError(cause)) {
+        setError("");
+        return;
+      }
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setError(cause?.message || "Biometric unlock failed. Use your MPIN instead.");
     } finally {
@@ -87,17 +91,37 @@ export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit
     } catch (cause: any) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setMpin("");
-      setError(cause?.message || "MPIN verification failed.");
+      const errorMsg = cause?.errors?.[0]?.message || cause?.message || (confirmEntry ? "Unable to set up MPIN. Please try again." : "MPIN verification failed.");
+      setError(errorMsg);
       inputRef.current?.focus();
     } finally {
       setLoading(false);
     }
   };
 
+  const handleBack = () => {
+    if (confirmEntry && firstMpin) {
+      setFirstMpin("");
+      setMpin("");
+      setError("");
+      inputRef.current?.focus();
+      return;
+    }
+    if (onBack) {
+      onBack();
+    }
+  };
+
+  const showBackButton = Boolean(onBack || (confirmEntry && firstMpin));
+
   return (
     <View style={[globalStyles.rootContainer, { justifyContent: "center", padding: 20 }]}>
       <View style={globalStyles.authCard}>
-        {onBack ? <TouchableOpacity onPress={onBack} style={{ alignSelf: "flex-start", padding: 6, marginLeft: -6, marginBottom: 14 }}><ArrowLeft size={22} color={THEME.colors.goldPrimary} /></TouchableOpacity> : null}
+        {showBackButton ? (
+          <TouchableOpacity onPress={handleBack} style={{ alignSelf: "flex-start", padding: 6, marginLeft: -6, marginBottom: 14 }}>
+            <ArrowLeft size={22} color={THEME.colors.goldPrimary} />
+          </TouchableOpacity>
+        ) : null}
         <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(212,175,55,0.12)", alignItems: "center", justifyContent: "center", marginBottom: 16 }}><ShieldCheck size={23} color={THEME.colors.goldPrimary} /></View>
         <Text style={[globalStyles.userNameText, { fontSize: 24, marginBottom: 8 }]}>{confirmEntry && firstMpin ? "Confirm MPIN" : title}</Text>
         <Text style={[globalStyles.infoText, { marginBottom: 24 }]}>{confirmEntry && firstMpin ? "Re-enter the same 6 digits to confirm." : subtitle}</Text>
@@ -106,8 +130,8 @@ export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit
           {Array.from({ length: 6 }).map((_, index) => {
             const filled = index < mpin.length;
             const active = focused && index === Math.min(mpin.length, 5);
-            return <View key={index} style={{ flex: 1, height: 58, maxWidth: 52, borderRadius: 14, borderWidth: active ? 2 : 1, borderColor: active || filled ? THEME.colors.goldPrimary : "#4A4336", backgroundColor: filled ? "rgba(212,175,55,0.12)" : "#17140F", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: THEME.colors.goldPrimary, fontSize: 22, fontWeight: "800" }}>{filled ? "●" : ""}</Text>
+            return <View key={index} style={{ flex: 1, height: 58, maxWidth: 52, borderRadius: 14, borderWidth: active ? 2 : 1, borderColor: active || filled ? THEME.colors.goldPrimary : THEME.colors.border, backgroundColor: filled ? "rgba(212,175,55,0.12)" : THEME.colors.cardBg, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: THEME.colors.goldPrimary, fontSize: 22, fontWeight: "800" }}>{filled ? "\u25CF" : ""}</Text>
             </View>;
           })}
         </TouchableOpacity>
@@ -134,7 +158,7 @@ export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit
             disabled={loading}
             onPress={submit}
           >
-            {loading ? <ActivityIndicator color="#fff" /> : <Text style={globalStyles.glowButtonText}>{confirmEntry && !firstMpin ? "CONTINUE" : actionLabel}</Text>}
+            {loading ? <ActivityIndicator color={THEME.colors.black} /> : <Text style={globalStyles.glowButtonText}>{confirmEntry && !firstMpin ? "CONTINUE" : actionLabel}</Text>}
           </TouchableOpacity>
 
           {biometricsAvailable && !confirmEntry && (
@@ -152,3 +176,5 @@ export default function MpinEntryScreen({ title, subtitle, actionLabel, onSubmit
     </View>
   );
 }
+
+

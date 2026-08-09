@@ -10,7 +10,7 @@ const escapeJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u0
 export default function RazorpayCheckoutRoute() {
   const router = useRouter();
   const completed = useRef(false);
-  const params = useLocalSearchParams<{ order: string; customer?: string; customerSchemeId: string }>();
+  const params = useLocalSearchParams<{ order: string; customer?: string; customerSchemeId: string; installmentsCount?: string }>();
   let order: any;
   let customer: any = {};
   try { order = params.order ? JSON.parse(params.order) : null; customer = params.customer ? JSON.parse(params.customer) : {}; } catch { order = null; }
@@ -20,8 +20,8 @@ export default function RazorpayCheckoutRoute() {
     amount: Math.round(Number(order.amount) * 100),
     currency: order.currency || "INR",
     order_id: order.orderId,
-    name: "Taradas Gold Schemes",
-    description: "Gold savings installment",
+    name: "Taradas Gold Pre-booking",
+    description: `${order.installmentsCovered || params.installmentsCount || 1} advance payment${Number(order.installmentsCovered || params.installmentsCount || 1) > 1 ? "s" : ""}`,
     prefill: { name: customer.name || "", email: customer.email || "", contact: customer.phoneNumber || "" },
     theme: { color: "#D4AF37" },
   };
@@ -35,6 +35,7 @@ export default function RazorpayCheckoutRoute() {
       params: {
         status,
         customerSchemeId: params.customerSchemeId,
+        installmentsCount: params.installmentsCount || String(order.installmentsCovered || 1),
         message: message || "",
         paymentId: paymentId || "",
         orderId: order.orderId,

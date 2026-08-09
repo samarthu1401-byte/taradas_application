@@ -22,7 +22,7 @@ interface Props {
 export default function RateCalculator({ goldRates }: Props) {
 
   const [weight, setWeight] = useState("");
-  const [purity, setPurity] = useState<"24K" | "22K" | "18K">("22K");
+  const [purity, setPurity] = useState<"24K" | "22K" | "18K">("24K");
 
   if (goldRates.length === 0) {
     return null;
@@ -117,7 +117,7 @@ export default function RateCalculator({ goldRates }: Props) {
               backgroundColor:
                 purity === item
                   ? THEME.colors.goldPrimary
-                  : "#2C2C2C",
+                  : THEME.colors.surface,
             }}
           >
 
@@ -125,8 +125,8 @@ export default function RateCalculator({ goldRates }: Props) {
               style={{
                 color:
                   purity === item
-                    ? "#000"
-                    : "#FFF",
+                    ? THEME.colors.black
+                    : THEME.colors.white,
                 fontWeight: "700",
               }}
             >
@@ -179,3 +179,6 @@ export default function RateCalculator({ goldRates }: Props) {
 
   );
 }
+
+
+

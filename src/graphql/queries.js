@@ -24,9 +24,16 @@ export const getMyCustomer = /* GraphQL */ `
       city
       pincode
       pancardNo
+      avatarUrl
       createdOn
       active
     }
+  }
+`;
+
+export const getAvatarUploadUrl = /* GraphQL */ `
+  query GetAvatarUploadUrl {
+    getAvatarUploadUrl
   }
 `;
 export const getSchemes = `
@@ -115,6 +122,22 @@ export const getSchemeTransactions = /* GraphQL */ `
       installments_covered
       createdAt
       updatedAt
+    }
+  }
+`;
+
+export const getInstallments = /* GraphQL */ `
+  query GetInstallments($customerSchemeId: String!) {
+    getInstallments(customerSchemeId: $customerSchemeId) {
+      _id
+      installment_number
+      due_date
+      status
+      amount_paid
+      gold_rate
+      grams_allocated
+      paid_date
+      payment_transaction_id
     }
   }
 `;

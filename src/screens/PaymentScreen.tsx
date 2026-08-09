@@ -1,5 +1,5 @@
-import { ArrowLeft } from "lucide-react-native";
-import React, { useState } from "react";
+import { ArrowLeft, CalendarClock, Minus, Plus } from "lucide-react-native";
+import React, { useMemo, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -44,29 +44,43 @@ export default function PaymentScreen({
   const content = STRINGS.paymentScreen;
 
   const baseAmount = customerScheme.installment_amount;
-  const totalAmount = baseAmount;
+  const remainingInstallments = useMemo(() => {
+    const paid = customerScheme.installments_paid ?? 0;
+    return Math.max(0, customerScheme.total_installments - paid);
+  }, [customerScheme.installments_paid, customerScheme.total_installments]);
+  const [selectedInstallments, setSelectedInstallments] = useState(1);
+  const payableInstallments = Math.min(Math.max(selectedInstallments, 1), Math.max(remainingInstallments, 1));
+  const totalAmount = baseAmount * payableInstallments;
   const nextDueDate = new Date(customerScheme.enrolled_date);
   const paidCount = customerScheme.installments_paid ?? 0;
   if (customerScheme.scheme_type === "DAILY") nextDueDate.setDate(nextDueDate.getDate() + paidCount);
   if (customerScheme.scheme_type === "WEEKLY") nextDueDate.setDate(nextDueDate.getDate() + paidCount * 7);
   if (customerScheme.scheme_type === "MONTHLY") nextDueDate.setMonth(nextDueDate.getMonth() + paidCount);
   nextDueDate.setHours(0, 0, 0, 0);
-  const dueNow = indiaDateKey(nextDueDate) <= indiaDateKey();
+  const selectedDueDates = Array.from({ length: payableInstallments }, (_, offset) => {
+    const date = new Date(customerScheme.enrolled_date);
+    const scheduleIndex = paidCount + offset;
+    if (customerScheme.scheme_type === "DAILY") date.setDate(date.getDate() + scheduleIndex);
+    if (customerScheme.scheme_type === "WEEKLY") date.setDate(date.getDate() + scheduleIndex * 7);
+    if (customerScheme.scheme_type === "MONTHLY") date.setMonth(date.getMonth() + scheduleIndex);
+    return date;
+  });
 
   const handlePay = async () => {
     try {
       setLoading(true);
-      if (!dueNow) {
-        Alert.alert("Installment not due", `The next installment is due on ${indiaDisplayDate(nextDueDate)}.`);
+      if (remainingInstallments <= 0) {
+        Alert.alert("Scheme completed", "All installments for this scheme have already been paid.");
         return;
       }
 
       const order = await CustomerSchemeService.createGoldPayment(
         customerScheme._id,
         totalAmount,
+        payableInstallments,
       );
       if (Platform.OS !== "web") {
-        router.push({ pathname: "/wallet/razorpay-checkout", params: { order: JSON.stringify(order), customerSchemeId: customerScheme._id, customer: JSON.stringify(customer || {}) } });
+        router.push({ pathname: "/wallet/razorpay-checkout", params: { order: JSON.stringify(order), customerSchemeId: customerScheme._id, installmentsCount: String(payableInstallments), customer: JSON.stringify(customer || {}) } });
         return;
       }
       const paymentResult = await PaymentService.openPayment(order, customer || {});
@@ -85,10 +99,10 @@ export default function PaymentScreen({
        * razorpay_signature
        */
 
-      router.push({ pathname: "/wallet/payment-result", params: { status: "processing", customerSchemeId: customerScheme._id, orderId: order.orderId, paymentId: paymentResult.payment.razorpay_payment_id } });
-    } catch (err) {
+      router.push({ pathname: "/wallet/payment-result", params: { status: "processing", customerSchemeId: customerScheme._id, installmentsCount: String(payableInstallments), orderId: order.orderId, paymentId: paymentResult.payment.razorpay_payment_id } });
+    } catch (err: any) {
       console.error(err);
-      Alert.alert("Payment Failed", "Unable to initiate payment.");
+      Alert.alert("Payment unavailable", err?.errors?.[0]?.message || err?.message || "Unable to initiate payment.");
     } finally {
       setLoading(false);
     }
@@ -129,6 +143,22 @@ export default function PaymentScreen({
           <Text style={paymentStyles.label}>NEXT DUE DATE</Text>
           <Text style={paymentStyles.value}>{indiaDisplayDate(nextDueDate)}</Text>
 
+          {remainingInstallments > 1 ? <View style={{ backgroundColor: "rgba(212,175,55,0.08)", borderWidth: 1, borderColor: "rgba(212,175,55,0.3)", borderRadius: 18, padding: 16, marginBottom: 20 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14 }}>
+              <CalendarClock size={20} color={THEME.colors.goldPrimary} />
+              <View style={{ flex: 1 }}><Text style={{ color: THEME.colors.white, fontSize: 15, fontWeight: "800" }}>{remainingInstallments} installments remaining</Text><Text style={{ color: THEME.colors.textSecondary, fontSize: 12, marginTop: 3 }}>Select how many installments to pay now, or pay all remaining at once.</Text></View>
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", borderRadius: 14, borderWidth: 1, borderColor: THEME.colors.border, overflow: "hidden" }}>
+                <TouchableOpacity onPress={() => setSelectedInstallments((count) => Math.max(1, count - 1))} style={{ width: 44, height: 42, alignItems: "center", justifyContent: "center" }}><Minus size={17} color={THEME.colors.goldPrimary} /></TouchableOpacity>
+                <Text style={{ color: THEME.colors.white, minWidth: 42, textAlign: "center", fontSize: 16, fontWeight: "900" }}>{payableInstallments}</Text>
+                <TouchableOpacity onPress={() => setSelectedInstallments((count) => Math.min(remainingInstallments, count + 1))} style={{ width: 44, height: 42, alignItems: "center", justifyContent: "center" }}><Plus size={17} color={THEME.colors.goldPrimary} /></TouchableOpacity>
+              </View>
+              <TouchableOpacity onPress={() => setSelectedInstallments(remainingInstallments)} style={{ borderRadius: 14, backgroundColor: THEME.colors.goldPrimary, paddingHorizontal: 16, paddingVertical: 13 }}><Text style={{ color: THEME.colors.black, fontSize: 11, fontWeight: "900" }}>PAY ALL ({remainingInstallments})</Text></TouchableOpacity>
+            </View>
+            <View style={{ marginTop: 14, paddingTop: 13, borderTopWidth: 1, borderTopColor: "rgba(212,175,55,0.2)" }}><Text style={{ color: THEME.colors.goldMuted, fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>INSTALLMENT DATES</Text><Text style={{ color: THEME.colors.white, fontSize: 12, lineHeight: 19, marginTop: 6 }}>{selectedDueDates.map((date) => indiaDisplayDate(date)).join("  |  ")}</Text></View>
+          </View> : null}
+
           <View style={paymentStyles.totalBox}>
             <Text style={{ color: THEME.colors.textDark }}>
               {content.totalLabel}
@@ -144,11 +174,11 @@ export default function PaymentScreen({
               {
                 backgroundColor: THEME.colors.goldPrimary,
                 paddingVertical: 18,
-                opacity: loading || !dueNow ? 0.6 : 1,
+                opacity: loading || remainingInstallments <= 0 ? 0.6 : 1,
               },
             ]}
             onPress={handlePay}
-            disabled={loading || !dueNow}
+            disabled={loading || remainingInstallments <= 0}
           >
             {loading ? (
               <ActivityIndicator color={THEME.colors.textDark ?? "#000"} />
@@ -169,3 +199,6 @@ export default function PaymentScreen({
     </SafeAreaView>
   );
 }
+
+
+

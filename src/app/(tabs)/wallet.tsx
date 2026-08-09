@@ -13,11 +13,11 @@
 //     </View>
 //   );
 // }
-import { StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import WalletScreen from "../../screens/WalletScreen";
-import { globalStyles, THEME } from "../../styles/themeStyles";
+import { globalStyles } from "../../styles/themeStyles";
 import React from "react";
+import ThemedStatusBar from "../../components/ThemedStatusBar";
 
 export default function GoldRateTab() {
   return (
@@ -25,10 +25,7 @@ export default function GoldRateTab() {
       style={globalStyles.safeArea}
       edges={["top", "left", "right"]}
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={THEME.colors.background}
-      />
+      <ThemedStatusBar />
       <WalletScreen />
     </SafeAreaView>
   );

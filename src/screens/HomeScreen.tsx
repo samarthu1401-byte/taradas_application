@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Image, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { User } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import GoldPriceCard from "../components/GoldPriceCard";
@@ -12,7 +12,7 @@ import { globalStyles, THEME } from "../styles/themeStyles";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { customer, loading } = useCustomerContext();
+  const { customer, loading, refresh } = useCustomerContext();
   const user = CustomerSchemeService.getUser();
 
   const hour = new Date().getHours();
@@ -25,10 +25,17 @@ export default function HomeScreen() {
         : hour < 21
           ? "Good Evening"
           : "Good Night";
+  const [imageError, setImageError] = React.useState(false);
+
+  React.useEffect(() => {
+    setImageError(false);
+  }, [customer?.avatarUrl]);
+
   return (
     <ScrollView
       style={globalStyles.scrollView}
       contentContainerStyle={globalStyles.contentContainer}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} tintColor={THEME.colors.goldPrimary} colors={[THEME.colors.goldPrimary]} />}
       showsVerticalScrollIndicator={false}
     >
       <View
@@ -47,7 +54,7 @@ export default function HomeScreen() {
           <Text
             style={{
               fontSize: 13,
-              color: "#B8B8B8",
+              color: THEME.colors.textSecondary,
               fontWeight: "500",
               letterSpacing: 0.8,
             }}
@@ -58,7 +65,7 @@ export default function HomeScreen() {
           <Text
             style={{
               fontSize: 24,
-              color: "#FFFFFF",
+              color: THEME.colors.white,
               fontWeight: "700",
               marginTop: 2,
             }}
@@ -76,16 +83,25 @@ export default function HomeScreen() {
               lineHeight: 18,
             }}
           >
-            Saving today, shining tomorrow ✨
+            Saving today, shining tomorrow
           </Text>
         </View>
 
         <TouchableOpacity
           onPress={() => router.push("/(tabs)/profile")}
           accessibilityLabel="Open profile"
-          style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: "#241F12", borderWidth: 1, borderColor: THEME.colors.goldPrimary }}
+          style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: THEME.colors.surface, borderWidth: 1.5, borderColor: THEME.colors.goldPrimary, overflow: "hidden" }}
         >
-          <User size={22} color={THEME.colors.goldPrimary} />
+          {customer?.avatarUrl && !imageError ? (
+            <Image
+              source={{ uri: customer.avatarUrl }}
+              style={{ width: 46, height: 46, borderRadius: 23 }}
+              resizeMode="cover"
+              onError={() => setImageError(true)}
+            />
+          ) : (
+            <User size={22} color={THEME.colors.goldPrimary} />
+          )}
         </TouchableOpacity>
       </View>
       <JewelryCarousel />

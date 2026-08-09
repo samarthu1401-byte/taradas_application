@@ -1,55 +1,84 @@
 import { StyleSheet } from "react-native";
 
-// 1. Design Tokens (Single source of truth for colors & layout constants)
+export const DARK_THEME_COLORS = {
+  surface: "#1A1A1A",
+  background: "#0A0905",
+  cardBg: "#16130B",
+  border: "#382F16",
+  borderDark: "#262114",
+  textSecondary: "#A0A0A0",
+  goldPrimary: "#DBC37E",
+  goldLight: "#F3E5AB",
+  goldMuted: "#8A8474",
+  goldDark: "#594A23",
+  textDark: "#6A6455",
+  textMuted: "#635E54",
+  white: "#FFFFFF",
+  black: "#000000",
+  success: "#10B981",
+  successBg: "rgba(16, 185, 129, 0.1)",
+  danger: "#F87171",
+  emerald: "#34D399",
+  tabBarBg: "#090804",
+  tabActive: "#E6C66D",
+  tabInactive: "#544D3F",
+  error: "#EF4444",
+};
+
+export const LIGHT_THEME_COLORS = {
+  surface: "#FFFFFF",
+  background: "#F8F9FA",
+  cardBg: "#FFFFFF",
+  border: "#E5E0D4",
+  borderDark: "#EDE8DC",
+  textSecondary: "#6B7280",
+  goldPrimary: "#B8860B",
+  goldLight: "#8B6508",
+  goldMuted: "#716B5E",
+  goldDark: "#8B6508",
+  textDark: "#4B5563",
+  textMuted: "#6B7280",
+  white: "#111827",
+  black: "#FFFFFF",
+  success: "#059669",
+  successBg: "rgba(16, 185, 129, 0.1)",
+  danger: "#DC2626",
+  emerald: "#10B981",
+  tabBarBg: "#FFFFFF",
+  tabActive: "#B8860B",
+  tabInactive: "#9CA3AF",
+  error: "#DC2626",
+};
+
 export const THEME = {
-  colors: {
-    // ...
-    surface: "#1A1A1A",
-    background: "#0A0905", // Premium deep dark background
-    cardBg: "#16130B", // Card background surface
-    border: "#382F16", // Subtle gold-tinted borders
-    borderDark: "#262114", // Deep divider color
-    textSecondary: "#A0A0A0", // Add this line
-
-    // Gold Accents
-    goldPrimary: "#DBC37E", // Accent gold for buttons/labels
-    goldLight: "#F3E5AB", // Soft light gold for main numeric rates
-    goldMuted: "#8A8474", // Text gray with slight gold undertone
-    goldDark: "#594A23", // Darker gold border tint
-
-    textDark: "#6A6455", // Low emphasis secondary text
-    textMuted: "#635E54", // Timestamps/subtexts
-    white: "#FFFFFF",
-    black: "#000000",
-
-    // Status colors
-    success: "#10B981", // Green for positive trends
-    successBg: "rgba(16, 185, 129, 0.1)",
-    danger: "#F87171", // Red for negative trends
-    emerald: "#34D399", // Alternate bright green
-
-    tabBarBg: "#090804", // Pure dark bottom bar base
-    tabActive: "#E6C66D", // Glowing active gold icon fill
-    tabInactive: "#544D3F", // Muted gold-gray for inactive tabs
-    error: "#EF4444", // High-visibility crimson red for debits
-  },
+  colors: { ...DARK_THEME_COLORS },
   fonts: {
-    // If you use custom fonts later, change these strings here to update everywhere
     regular: "System",
     medium: "System",
     bold: "System",
   },
 };
 
-// 2. Centralized Stylesheet
-export const globalStyles = StyleSheet.create({
-  // Screen layout frames
+const createDynamicStyleProxy = <T extends Record<string, any>>(styleFactory: () => T): T => {
+  return new Proxy({} as T, {
+    get(_, prop: string) {
+      return styleFactory()[prop];
+    },
+  });
+};
+
+export const globalStyles = createDynamicStyleProxy(() => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: THEME.colors.background,
   },
   scrollView: {
     flex: 1,
+    backgroundColor: THEME.colors.background,
+  },
+  rootContainer: {
+    flex: 1,
+    backgroundColor: THEME.colors.background,
   },
   contentContainer: {
     paddingHorizontal: 16,
@@ -62,9 +91,9 @@ export const globalStyles = StyleSheet.create({
     paddingVertical: 18,
   },
   authCard: {
-    backgroundColor: "#12100A",
+    backgroundColor: THEME.colors.cardBg,
     borderWidth: 1,
-    borderColor: "#211C10",
+    borderColor: THEME.colors.border,
     borderRadius: 28,
     paddingHorizontal: 18,
     paddingVertical: 22,
@@ -102,8 +131,6 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 4,
   },
-
-  // Shared Card Base
   cardContainer: {
     backgroundColor: THEME.colors.cardBg,
     borderRadius: 16,
@@ -112,9 +139,6 @@ export const globalStyles = StyleSheet.create({
     borderColor: THEME.colors.border,
     marginBottom: 16,
   },
-  // Append inside globalStyles in src/styles/themeStyles.ts
-
-  // MPIN & Keypad Styles
   pinDotContainer: {
     flexDirection: "row",
     gap: 16,
@@ -126,10 +150,10 @@ export const globalStyles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#2D2614", // Unfilled state
+    backgroundColor: THEME.colors.surface,
   },
   pinDotFilled: {
-    backgroundColor: THEME.colors.goldPrimary, // Filled state
+    backgroundColor: THEME.colors.goldPrimary,
   },
   keypadContainer: {
     paddingHorizontal: 30,
@@ -145,11 +169,11 @@ export const globalStyles = StyleSheet.create({
     width: 75,
     height: 75,
     borderRadius: 37.5,
-    backgroundColor: "#13110C",
+    backgroundColor: THEME.colors.surface,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#1C180E",
+    borderColor: THEME.colors.border,
     marginHorizontal: 8,
   },
   keypadButtonText: {
@@ -160,9 +184,7 @@ export const globalStyles = StyleSheet.create({
   keypadButtonEmpty: {
     backgroundColor: "transparent",
     borderColor: "transparent",
-  }, // Append inside globalStyles in src/styles/themeStyles.ts
-
-  // --- Splash / Welcome Screen Styles ---
+  },
   splashContainer: {
     flex: 1,
     alignItems: "center",
@@ -184,7 +206,6 @@ export const globalStyles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 24,
-    // Subtle glow behind the logo
     shadowColor: THEME.colors.goldPrimary,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.2,
@@ -195,7 +216,7 @@ export const globalStyles = StyleSheet.create({
     color: THEME.colors.white,
     fontSize: 32,
     fontWeight: "700",
-    letterSpacing: 6, // Crucial for that premium, spaced-out look
+    letterSpacing: 6,
     marginBottom: 8,
   },
   subBrandText: {
@@ -232,12 +253,11 @@ export const globalStyles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 24,
-    // The strong gold glow effect from your design
     shadowColor: THEME.colors.goldPrimary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,
     shadowRadius: 24,
-    elevation: 10, // For Android
+    elevation: 10,
   },
   glowButtonText: {
     color: THEME.colors.black,
@@ -245,9 +265,6 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1.5,
   },
-  // Append inside globalStyles in src/styles/themeStyles.ts
-
-  // --- Form & Input Styles ---
   inputWrapper: {
     marginBottom: 20,
     width: "100%",
@@ -262,9 +279,9 @@ export const globalStyles = StyleSheet.create({
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#13110C", // Darker background for inputs
+    backgroundColor: THEME.colors.surface,
     borderWidth: 1,
-    borderColor: "#1C180E",
+    borderColor: THEME.colors.border,
     borderRadius: 12,
     height: 56,
     paddingHorizontal: 16,
@@ -280,8 +297,6 @@ export const globalStyles = StyleSheet.create({
     marginRight: 12,
     fontWeight: "600",
   },
-
-  // --- Auth Specific Elements ---
   outlineButton: {
     width: "100%",
     height: 56,
@@ -308,7 +323,7 @@ export const globalStyles = StyleSheet.create({
   orDividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: "#1C180E",
+    backgroundColor: THEME.colors.border,
   },
   orText: {
     color: THEME.colors.textDark,
@@ -316,24 +331,21 @@ export const globalStyles = StyleSheet.create({
     paddingHorizontal: 16,
     fontWeight: "600",
   },
-  // Append inside globalStyles in src/styles/themeStyles.ts
-
-  // --- Validation & Disabled Styles ---
   glowButtonDisabled: {
-    backgroundColor: "#2A2515", // Dull, inactive background
-    shadowOpacity: 0, // Kill the glow
+    backgroundColor: THEME.colors.surface,
+    shadowOpacity: 0,
     elevation: 0,
   },
   glowButtonTextDisabled: {
-    color: "#6B634B", // Muted text
+    color: THEME.colors.textMuted,
   },
   secondaryPill: {
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#2A2315",
-    backgroundColor: "#11100A",
+    borderColor: THEME.colors.border,
+    backgroundColor: THEME.colors.cardBg,
   },
   secondaryPillText: {
     color: THEME.colors.goldPrimary,
@@ -342,82 +354,28 @@ export const globalStyles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   validationContainer: {
-    backgroundColor: "#13110C",
+    backgroundColor: THEME.colors.surface,
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#1C180E",
+    borderColor: THEME.colors.border,
     marginBottom: 20,
-    marginTop: -10, // Pull it closer to the input above it
+    marginTop: -10,
   },
   validationRow: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 8,
   },
-  container: { flex: 1, backgroundColor: "#fff" },
-  password_container: {
-    flex: 1,
-    backgroundColor: THEME.colors.background, // Ensure this is #0F0F0F or your dark color
-    padding: 30,
-  },
-
-  card: {
-    backgroundColor: "#fff",
-    padding: 20,
-    borderRadius: 12,
-    margin: 20,
-    elevation: 3,
-  },
-  label: { fontSize: 12, color: "#888", marginBottom: 4 },
-  value: { fontSize: 16, fontWeight: "600", marginBottom: 16, color: "#333" },
-  inputSection: { paddingHorizontal: 20 },
-  // inputLabel: {
-  //   fontSize: 14,
-  //   fontWeight: "bold",
-  //   marginBottom: 10,
-  //   color: "#333",
-  // },
-  amountInput: {
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 8,
-    fontSize: 18,
-    marginBottom: 20,
-  },
-  optionContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 30,
-  },
-  goldOption: {
-    padding: 15,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    width: "30%",
-    alignItems: "center",
-  },
-  selectedGoldOption: { backgroundColor: "#333", borderColor: "#333" },
-  selectedText: { color: "#fff", fontWeight: "bold" },
-  defaultText: { color: "#333" },
-  actionButton: {
-    backgroundColor: "#333",
-    padding: 18,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  buttonText: { color: "#fff", fontWeight: "bold" },
   validationText: {
     fontSize: 12,
     marginLeft: 8,
     fontWeight: "500",
-  }, // Add inside globalStyles in src/styles/themeStyles.ts
-
-  // --- Layout Utilities ---
-  rootContainer: {
+  },
+  password_container: {
     flex: 1,
     backgroundColor: THEME.colors.background,
+    padding: 30,
   },
   rowSideBySide: {
     flexDirection: "row",
@@ -429,7 +387,7 @@ export const globalStyles = StyleSheet.create({
   footerContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 24, // or 'auto' for screens that need it pushed to the bottom
+    marginTop: 24,
   },
   sectionTitle: {
     color: THEME.colors.white,
@@ -441,18 +399,12 @@ export const globalStyles = StyleSheet.create({
   marginTop32: {
     marginTop: 32,
   },
-  // container: {
-  //   flex: 1,
-  //   padding: 24,
-  // },
   cardLabel: {
     color: THEME.colors.goldMuted,
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1,
   },
-
-  // Gold Price Card specific
   mainPrice: {
     color: THEME.colors.goldLight,
     fontSize: 32,
@@ -464,7 +416,7 @@ export const globalStyles = StyleSheet.create({
     fontSize: 12,
   },
   button: {
-    backgroundColor: THEME.colors.goldPrimary, // or your chosen color
+    backgroundColor: THEME.colors.goldPrimary,
     paddingVertical: 16,
     paddingHorizontal: 24,
     borderRadius: 12,
@@ -501,7 +453,7 @@ export const globalStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     borderTopWidth: 1,
-    borderColor: "#2A2415",
+    borderColor: THEME.colors.borderDark,
     paddingTop: 16,
   },
   gridItem: {
@@ -519,8 +471,6 @@ export const globalStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
   },
-
-  // Wallet Card Specific
   balanceText: {
     color: THEME.colors.white,
     fontSize: 28,
@@ -532,7 +482,6 @@ export const globalStyles = StyleSheet.create({
     gap: 12,
     marginTop: 6,
   },
-
   btn: {
     flex: 1,
     flexDirection: "row",
@@ -560,8 +509,6 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 14,
   },
-
-  // Quick Action Rows
   quickActionRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -576,9 +523,9 @@ export const globalStyles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: "#14120C",
+    backgroundColor: THEME.colors.surface,
     borderWidth: 1,
-    borderColor: "#2E2714",
+    borderColor: THEME.colors.border,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 8,
@@ -589,8 +536,6 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "center",
   },
-
-  // Gold SIP Card
   sipHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -608,7 +553,7 @@ export const globalStyles = StyleSheet.create({
     marginTop: 2,
   },
   sipBadge: {
-    backgroundColor: "#E6C66D",
+    backgroundColor: THEME.colors.goldPrimary,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 12,
@@ -636,7 +581,7 @@ export const globalStyles = StyleSheet.create({
   },
   progressBarFill: {
     height: "100%",
-    backgroundColor: "#E6C66D",
+    backgroundColor: THEME.colors.goldPrimary,
     borderRadius: 3,
   },
   sipStatsRow: {
@@ -648,7 +593,7 @@ export const globalStyles = StyleSheet.create({
     flex: 1,
   },
   sipStatValue: {
-    color: "#E6C66D",
+    color: THEME.colors.goldPrimary,
     fontSize: 15,
     fontWeight: "700",
     marginBottom: 2,
@@ -657,8 +602,6 @@ export const globalStyles = StyleSheet.create({
     color: THEME.colors.textDark,
     fontSize: 11,
   },
-
-  // Transactions Section
   txSectionContainer: {
     marginBottom: 40,
   },
@@ -703,7 +646,7 @@ export const globalStyles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#211B0C",
+    backgroundColor: THEME.colors.surface,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -735,9 +678,6 @@ export const globalStyles = StyleSheet.create({
     fontSize: 11,
     marginTop: 2,
   },
-  // Append these rules inside your globalStyles object inside src/styles/themeStyles.ts
-
-  // SIP Details Module
   sipBadgeActive: {
     flexDirection: "row",
     alignItems: "center",
@@ -789,8 +729,6 @@ export const globalStyles = StyleSheet.create({
     borderTopColor: THEME.colors.borderDark,
     paddingTop: 12,
   },
-
-  // Payment History Module
   historyStatusContainer: {
     width: 32,
     height: 32,
@@ -810,12 +748,10 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "700",
   },
   historyUpcomingText: {
-    color: "#E6C66D",
+    color: THEME.colors.goldPrimary,
     fontSize: 11,
     fontWeight: "700",
   },
-
-  // Checkout Payment Selection Module
   checkoutHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -823,7 +759,7 @@ export const globalStyles = StyleSheet.create({
     marginBottom: 4,
   },
   checkoutAmount: {
-    color: "#F3E5AB",
+    color: THEME.colors.goldLight,
     fontSize: 24,
     fontWeight: "800",
   },
@@ -839,9 +775,9 @@ export const globalStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#1C180E",
+    backgroundColor: THEME.colors.surface,
     borderWidth: 1,
-    borderColor: "#2E2714",
+    borderColor: THEME.colors.border,
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
@@ -858,7 +794,7 @@ export const globalStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 8,
-    backgroundColor: "#14120C",
+    backgroundColor: THEME.colors.cardBg,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -909,8 +845,6 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 1,
   },
-
-  // Explore Plans Marketing Module
   planHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -926,13 +860,13 @@ export const globalStyles = StyleSheet.create({
     borderColor: "rgba(219, 195, 126, 0.3)",
   },
   planTagText: {
-    color: "#E6C66D",
+    color: THEME.colors.goldPrimary,
     fontSize: 9,
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   planLimits: {
-    color: "#C9A84C",
+    color: THEME.colors.goldPrimary,
     fontSize: 12,
     fontWeight: "600",
     marginBottom: 12,
@@ -944,14 +878,14 @@ export const globalStyles = StyleSheet.create({
     marginBottom: 8,
   },
   bulletText: {
-    color: "#A39C8E",
+    color: THEME.colors.textDark,
     fontSize: 12,
     flex: 1,
   },
   tabBarElement: {
     backgroundColor: THEME.colors.tabBarBg,
     borderTopWidth: 1,
-    borderTopColor: "#1F1A0E",
+    borderTopColor: THEME.colors.border,
     height: 64,
     paddingBottom: 8,
     paddingTop: 8,
@@ -960,9 +894,6 @@ export const globalStyles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "600",
   },
-  // Append these rules inside your globalStyles object inside src/styles/themeStyles.ts
-
-  // Gold Rate Screen additions
   liveRateLabelRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -980,8 +911,6 @@ export const globalStyles = StyleSheet.create({
     fontSize: 12,
     marginLeft: 4,
   },
-
-  // Chart Component
   chartCard: {
     backgroundColor: THEME.colors.cardBg,
     borderRadius: 16,
@@ -995,9 +924,9 @@ export const globalStyles = StyleSheet.create({
     alignItems: "flex-end",
     justifyContent: "space-between",
     paddingHorizontal: 4,
-    height: 220, // was 180
-    paddingTop: 55, // reserve space for price labels
-    paddingBottom: 20, // reserve space for dates
+    height: 220,
+    paddingTop: 55,
+    paddingBottom: 20,
   },
   chartBarWrapper: {
     alignItems: "center",
@@ -1012,8 +941,8 @@ export const globalStyles = StyleSheet.create({
     borderColor: "rgba(219, 195, 126, 0.2)",
   },
   chartBarActive: {
-    backgroundColor: "#DBC37E",
-    borderColor: "#F3E5AB",
+    backgroundColor: THEME.colors.goldPrimary,
+    borderColor: THEME.colors.goldLight,
   },
   chartDateRow: {
     flexDirection: "row",
@@ -1025,17 +954,15 @@ export const globalStyles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "600",
   },
-
-  // Purity List Row items
   purityRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#13100A",
+    backgroundColor: THEME.colors.cardBg,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#292211",
+    borderColor: THEME.colors.border,
     marginBottom: 10,
   },
   purityLeft: {
@@ -1055,7 +982,7 @@ export const globalStyles = StyleSheet.create({
     gap: 4,
   },
   purityPrice: {
-    color: "#FFF",
+    color: THEME.colors.white,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -1068,8 +995,6 @@ export const globalStyles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
   },
-
-  // Calculator Module Styles
   calcInputRow: {
     flexDirection: "row",
     gap: 12,
@@ -1082,35 +1007,35 @@ export const globalStyles = StyleSheet.create({
     flex: 1,
   },
   calcInput: {
-    backgroundColor: "#110F0A",
+    backgroundColor: THEME.colors.surface,
     borderWidth: 1,
-    borderColor: "#2E2714",
+    borderColor: THEME.colors.border,
     borderRadius: 10,
     height: 46,
     paddingHorizontal: 12,
-    color: "#FFF",
+    color: THEME.colors.white,
     fontSize: 14,
   },
   calcDropdownSelector: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#110F0A",
+    backgroundColor: THEME.colors.surface,
     borderWidth: 1,
-    borderColor: "#2E2714",
+    borderColor: THEME.colors.border,
     borderRadius: 10,
     height: 46,
     paddingHorizontal: 12,
   },
   calcDropdownText: {
-    color: "#FFF",
+    color: THEME.colors.white,
     fontSize: 14,
     fontWeight: "600",
   },
   calcDisplayFrame: {
-    backgroundColor: "#15120B",
+    backgroundColor: THEME.colors.cardBg,
     borderWidth: 1,
-    borderColor: "#262011",
+    borderColor: THEME.colors.border,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: "center",
@@ -1122,9 +1047,6 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 4,
   },
-  // Append these rules inside your globalStyles object inside src/styles/themeStyles.ts
-
-  // Wallet Screen additions
   statsGrid: {
     flexDirection: "row",
     gap: 12,
@@ -1154,11 +1076,11 @@ export const globalStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#13110C",
+    backgroundColor: THEME.colors.surface,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#2D2614",
+    borderColor: THEME.colors.border,
     marginBottom: 12,
   },
   schemeRowLeft: {
@@ -1170,7 +1092,7 @@ export const globalStyles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "#241E10",
+    backgroundColor: THEME.colors.cardBg,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -1188,8 +1110,6 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 2,
   },
-
-  // Detail Screen Specifics
   detailHeaderBox: {
     alignItems: "center",
     paddingVertical: 24,
@@ -1198,16 +1118,14 @@ export const globalStyles = StyleSheet.create({
     marginBottom: 20,
   },
   detailMainValue: {
-    color: "#F3E5AB",
+    color: THEME.colors.goldLight,
     fontSize: 36,
     fontWeight: "800",
     marginTop: 6,
   },
-  // Add this inside the globalStyles object in src/styles/themeStyles.ts
   walletListWrapper: {
     marginTop: 8,
   },
-  // Transaction & Info Screen Styles
   detailRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1245,13 +1163,10 @@ export const globalStyles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 10,
   },
-  // Append to globalStyles in src/styles/themeStyles.ts
-
-  // Dynamic Payment Block Styles
   paymentStatusBanner: {
-    backgroundColor: "rgba(230, 198, 109, 0.08)",
+    backgroundColor: "rgba(212,175,55,0.08)",
     borderWidth: 1,
-    borderColor: "rgba(230, 198, 109, 0.2)",
+    borderColor: "rgba(212,175,55,0.2)",
     borderRadius: 12,
     padding: 16,
     flexDirection: "row",
@@ -1283,20 +1198,16 @@ export const globalStyles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.5,
   },
-  // Add inside globalStyles in src/styles/themeStyles.ts
-
   paymentDueDateLabel: {
     color: THEME.colors.textDark,
     fontSize: 12,
     textAlign: "center",
     marginTop: 8,
   },
-  // Append inside globalStyles in src/styles/themeStyles.ts
-
   exampleBox: {
-    backgroundColor: "rgba(230, 198, 109, 0.08)",
+    backgroundColor: "rgba(212,175,55,0.08)",
     borderWidth: 1,
-    borderColor: "rgba(230, 198, 109, 0.3)",
+    borderColor: "rgba(212,175,55,0.3)",
     borderRadius: 16,
     padding: 20,
     marginTop: 16,
@@ -1319,18 +1230,16 @@ export const globalStyles = StyleSheet.create({
   },
   exampleDivider: {
     height: 1,
-    backgroundColor: "rgba(230, 198, 109, 0.2)",
+    backgroundColor: THEME.colors.border,
     marginVertical: 14,
   },
-  // Add this rule inside the globalStyles object in src/styles/themeStyles.ts
-  // Add these to globalStyles in styles/themeStyles.ts
   authCriteriaContainer: {
     marginVertical: 24,
     padding: 16,
-    backgroundColor: "#1A1A1A", // Dark card look
+    backgroundColor: THEME.colors.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#333",
+    borderColor: THEME.colors.border,
   },
   criterionText: {
     fontSize: 14,
@@ -1341,26 +1250,24 @@ export const globalStyles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#241F12", // Premium muted gold background for the icons
+    backgroundColor: "rgba(212,175,55,0.14)",
     justifyContent: "center",
     alignItems: "center",
   },
-  // Inside styles/themeStyles.ts
-
   emptyStateContainer: {
     paddingVertical: 40,
     paddingHorizontal: 30,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: THEME.colors.cardBg,
-    borderRadius: 20, // More rounded for a modern look
-    marginTop: 15,
+    borderRadius: 20,
+    marginVertical: 10,
     borderWidth: 1,
     borderColor: THEME.colors.goldMuted,
   },
   emptyStateText: {
-    color: THEME.colors.white, // Increased contrast
-    fontSize: 16, // Bigger, more readable font
+    color: THEME.colors.white,
+    fontSize: 16,
     textAlign: "center",
     marginTop: 16,
     fontWeight: "500",
@@ -1373,37 +1280,15 @@ export const globalStyles = StyleSheet.create({
   },
   createButton: {
     marginTop: 24,
-    backgroundColor: THEME.colors.goldPrimary, // High-visibility action button
+    backgroundColor: THEME.colors.goldPrimary,
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 12,
   },
   createButtonText: {
-    color: THEME.colors.textDark, // Contrast for readability
+    color: THEME.colors.textDark,
     fontSize: 15,
     fontWeight: "bold",
-  },
-});
-// Add this below your globalStyles object in themeStyles.ts
-export const paymentStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: THEME.colors.background,
-  },
-  content: {
-    padding: 20,
-    marginTop: 10,
-  },
-  label: {
-    color: THEME.colors.textDark, // Assuming you have a gray color defined in THEME
-    fontSize: 14,
-    marginBottom: 8,
-  },
-  value: {
-    color: THEME.colors.white,
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: 20,
   },
   counterRow: {
     flexDirection: "row",
@@ -1412,13 +1297,12 @@ export const paymentStyles = StyleSheet.create({
     marginVertical: 10,
   },
   counterBtn: {
-    backgroundColor: "#1A1A1A", // Or a surface color from your THEME
+    backgroundColor: THEME.colors.surface,
     padding: 15,
     borderRadius: 10,
     width: 50,
     alignItems: "center",
   },
-
   counterText: {
     color: THEME.colors.goldPrimary,
     fontSize: 20,
@@ -1429,7 +1313,7 @@ export const paymentStyles = StyleSheet.create({
     fontSize: 18,
   },
   totalBox: {
-    backgroundColor: "#1A1A1A",
+    backgroundColor: THEME.colors.surface,
     padding: 20,
     borderRadius: 12,
     marginVertical: 30,
@@ -1440,10 +1324,43 @@ export const paymentStyles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "bold",
   },
-});
-// Inside styles/themeStyles.ts
+}));
 
-export const profileStyles = StyleSheet.create({
+export const paymentStyles = createDynamicStyleProxy(() => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: THEME.colors.background,
+  },
+  content: {
+    padding: 20,
+    marginTop: 10,
+  },
+  label: {
+    color: THEME.colors.textDark,
+    fontSize: 14,
+    marginBottom: 8,
+  },
+  value: {
+    color: THEME.colors.white,
+    fontSize: 18,
+    fontWeight: "600",
+    marginBottom: 20,
+  },
+  totalBox: {
+    backgroundColor: THEME.colors.surface,
+    padding: 20,
+    borderRadius: 12,
+    marginVertical: 30,
+    alignItems: "center",
+  },
+  totalValue: {
+    color: THEME.colors.goldPrimary,
+    fontSize: 28,
+    fontWeight: "bold",
+  },
+}));
+
+export const profileStyles = createDynamicStyleProxy(() => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: THEME.colors.background,
@@ -1460,7 +1377,7 @@ export const profileStyles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#1A1A1A",
+    backgroundColor: THEME.colors.surface,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
@@ -1478,7 +1395,7 @@ export const profileStyles = StyleSheet.create({
     marginTop: 4,
   },
   menuGroup: {
-    backgroundColor: "#1A1A1A",
+    backgroundColor: THEME.colors.surface,
     borderRadius: 16,
     padding: 8,
   },
@@ -1509,8 +1426,9 @@ export const profileStyles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-});
-export const emptyStateStyles = StyleSheet.create({
+}));
+
+export const emptyStateStyles = createDynamicStyleProxy(() => StyleSheet.create({
   container: {
     paddingVertical: 40,
     paddingHorizontal: 24,
@@ -1548,25 +1466,21 @@ export const emptyStateStyles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "bold",
   },
-});
-// styles/accountStyles.ts
+}));
 
-export const accountStyles = StyleSheet.create({
-  // Background/Container
+export const accountStyles = createDynamicStyleProxy(() => StyleSheet.create({
   screenContainer: {
     flex: 1,
-    backgroundColor: THEME.colors.background, // Ensure this matches your #0F0F0F
+    backgroundColor: THEME.colors.background,
     padding: 20,
   },
-
-  // Header
   headerContainer: {
     backgroundColor: THEME.colors.cardBg,
     padding: 24,
     borderRadius: 20,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: "#262626", // Subtle border for depth
+    borderColor: THEME.colors.border,
   },
   userName: {
     color: THEME.colors.white,
@@ -1583,8 +1497,6 @@ export const accountStyles = StyleSheet.create({
   kycRow: { flexDirection: "row", gap: 20, marginBottom: 8 },
   kycLabel: { color: THEME.colors.textDark, fontSize: 12 },
   phone: { color: THEME.colors.goldPrimary, fontSize: 14, fontWeight: "600" },
-
-  // Summary Grid
   grid: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1597,7 +1509,7 @@ export const accountStyles = StyleSheet.create({
     flex: 0.31,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: THEME.colors.border,
   },
   label: {
     color: THEME.colors.textDark,
@@ -1610,8 +1522,6 @@ export const accountStyles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 8,
   },
-
-  // Referral Card
   referralCard: {
     backgroundColor: THEME.colors.goldMuted,
     padding: 24,
@@ -1621,17 +1531,17 @@ export const accountStyles = StyleSheet.create({
   referralTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#000",
+    color: THEME.colors.white,
     marginBottom: 6,
   },
   referralDesc: {
     fontSize: 13,
-    color: "#333",
+    color: THEME.colors.textSecondary,
     lineHeight: 18,
     marginBottom: 16,
   },
   pageTitle: {
-    color: THEME.colors.goldPrimary, // Matches your gold theme
+    color: THEME.colors.goldPrimary,
     fontSize: 15,
     fontWeight: "800",
     letterSpacing: 1.5,
@@ -1652,14 +1562,18 @@ export const accountStyles = StyleSheet.create({
     alignSelf: "flex-start",
     marginBottom: 10,
   },
-  activeBadge: { backgroundColor: "#166534" }, // Dark green
-  maturedBadge: { backgroundColor: "#374151" }, // Dark gray
+  activeBadge: { backgroundColor: "#166534" },
+  maturedBadge: { backgroundColor: "#374151" },
   badgeText: { fontSize: 10, fontWeight: "700", color: THEME.colors.white },
   referralButton: {
-    backgroundColor: "#000",
+    backgroundColor: THEME.colors.surface,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
   },
   referralBtnText: { color: THEME.colors.goldPrimary, fontWeight: "700" },
-});
+}));
+
+export function registerThemedStyles<T>(styles: T): T {
+  return styles;
+}

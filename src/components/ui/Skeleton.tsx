@@ -6,6 +6,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { registerThemedStyles } from "../../styles/themeStyles";
 
 interface SkeletonProps {
   width?: DimensionValue;
@@ -44,8 +45,8 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = registerThemedStyles(StyleSheet.create({
   skeleton: {
     backgroundColor: "#262114", // Subtle gold-tinted dark gray
   },
-});
+}));

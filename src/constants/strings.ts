@@ -2,7 +2,7 @@ export const STRINGS = {
   // Navigation / Tabs
   tabs: {
     home: "Home",
-    sip: "SIP",
+    sip: "Plans",
     goldRate: "Gold Rate",
     wallet: "Wallet",
     profile: "Profile",
@@ -39,26 +39,26 @@ export const STRINGS = {
     withdraw: "Withdraw",
     quickActions: {
       buyGold: "Buy Gold",
-      digitalSip: "Digital SIP",
+      digitalSip: "Gold Plan",
       passbook: "Passbook",
       help: "Help",
     },
     recentTxTitle: "RECENT TRANSACTIONS",
-    sipTitle: "Gold Savings SIP",
-    invested: "Invested",
+    sipTitle: "Gold Advance Plans",
+    invested: "Advance paid",
     goldEarned: "Gold Earned",
-    monthlySip: "Monthly SIP",
+    monthlySip: "Monthly plan",
     allTransactionsTitle: "All Transactions",
   },
 
   // SIP Screen & Components
   sip: {
-    headerTop: "INVESTMENT",
-    headerMain: "Gold Savings SIP",
+    headerTop: "GOLD PRE-BOOKING",
+    headerMain: "Gold Advance Plans",
     headerSub: "Save on your schedule and accumulate gold",
     activePlanLabel: "YOUR ACTIVE PLAN",
     monthly: "FREQUENCY",
-    sipAmountText: "SIP amount",
+    sipAmountText: "Payment amount",
     accumulated: "ACCUMULATED",
     ofGoldText: "of gold",
     duration: "DURATION",
@@ -92,7 +92,7 @@ export const STRINGS = {
     registerNow: "Register Now",
 
     signupTitle: "Create Account",
-    signupSub: "Join Taradas Gold SIP today",
+    signupSub: "Join a Taradas gold plan today",
     nameLabel: "FULL NAME",
     namePlaceholder: "Your full name",
     emailLabel: "EMAIL ADDRESS",
@@ -166,7 +166,7 @@ export const STRINGS = {
   wallet: {
     headerTop: "MY ACCOUNTS",
     headerMain: "Digital Wallet",
-    totalInvested: "TOTAL INVESTED",
+    totalInvested: "TOTAL ADVANCE PAID",
     paymentsMade: "PAYMENTS MADE",
     activeSchemes: "YOUR ACTIVE SCHEMES",
     schemeBreakdown: "Scheme Breakdown",

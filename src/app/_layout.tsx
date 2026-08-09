@@ -2,18 +2,20 @@ import "react-native-get-random-values";
 import { Amplify } from "aws-amplify";
 import { fetchAuthSession, getCurrentUser, signOut } from "aws-amplify/auth";
 import { Hub } from "aws-amplify/utils";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, StatusBar, View } from "react-native";
 
 import awsConfig from "../../aws-exports";
 import AppSplashScreen from "../components/AppSplashScreen";
 import { CustomerProvider } from "../context/CustomerContext";
+import { ThemeProvider, useThemeContext } from "../context/ThemeContext";
 import LoginScreen from "../screens/LoginScreen";
 import MpinEntryScreen from "../screens/MpinEntryScreen";
 import PasswordRecoveryScreen from "../screens/PasswordRecoveryScreen";
 import { authService } from "../services/authService";
-import BiometricService from "../services/biometricService";
+import BiometricService, { isUserCancelError } from "../services/biometricService";
+import NotificationService from "../services/notificationService";
 import { globalStyles, THEME } from "../styles/themeStyles";
 import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 
@@ -23,13 +25,16 @@ type AuthView = "login" | "reset" | "new-password" | "setup-mpin" | "unlock-mpin
 
 export default function RootLayout() {
   return (
-    <ErrorBoundary>
-      <LayoutContent />
-    </ErrorBoundary>
+    <ThemeProvider>
+      <ErrorBoundary>
+        <LayoutContent />
+      </ErrorBoundary>
+    </ThemeProvider>
   );
 }
 
 function LayoutContent() {
+  const router = useRouter();
   const [authenticated, setAuthenticated] = useState(false);
   const [bootstrapping, setBootstrapping] = useState(true);
   const [showSplash, setShowSplash] = useState(true);
@@ -41,6 +46,15 @@ function LayoutContent() {
     const timer = setTimeout(() => setShowSplash(false), 5000);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    let subscription: { remove: () => void } | null = null;
+    void NotificationService.addResponseListener((response) => {
+      const schemeId = response.notification.request.content.data?.schemeId;
+      if (schemeId) router.push({ pathname: "/wallet/scheme-detail", params: { id: String(schemeId) } });
+    }).then((value) => { subscription = value; }).catch(() => undefined);
+    return () => subscription?.remove();
+  }, [router]);
 
 
   useEffect(() => {
@@ -89,17 +103,22 @@ function LayoutContent() {
 
 
 
-  if (showSplash) return <AppSplashScreen />;
+  const { isDark } = useThemeContext();
+  const appStatusBar = <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={THEME.colors.background} />;
+
+  if (showSplash) {
+    return <AppSplashScreen />;
+  }
 
   if (bootstrapping) {
-    return <View style={globalStyles.rootContainer}><StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} /></View>;
+    return <View style={globalStyles.rootContainer}>{appStatusBar}</View>;
   }
 
   if (!authenticated) {
     if (authView === "reset" || authView === "new-password") {
       return (
         <View style={globalStyles.rootContainer}>
-          <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+          {appStatusBar}
           <PasswordRecoveryScreen
             mode={authView}
             customerId={customerId}
@@ -123,7 +142,7 @@ function LayoutContent() {
     }
     return (
       <View style={globalStyles.rootContainer}>
-        <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+        {appStatusBar}
         <LoginScreen
           onLogin={(result) => {
             void (async () => {
@@ -152,7 +171,7 @@ function LayoutContent() {
     const setup = authView === "setup-mpin";
     return (
       <View style={globalStyles.rootContainer}>
-        <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+        {appStatusBar}
         <MpinEntryScreen
           title={setup ? "Create MPIN" : "Welcome back"}
           subtitle={setup ? "Set a 6-digit MPIN for secure access on this device." : `Enter your MPIN to unlock ${customerId}.`}
@@ -175,7 +194,10 @@ function LayoutContent() {
               if (await BiometricService.canUse()) {
                 Alert.alert("Enable biometric unlock?", "Use Face ID or fingerprint while your secure session is active.", [
                   { text: "Not now", style: "cancel" },
-                  { text: "Enable", onPress: () => void authService.enableBiometric().catch((cause: any) => Alert.alert("Unable to enable biometrics", cause?.errors?.[0]?.message || cause?.message || "Please try again.")) },
+                  { text: "Enable", onPress: () => void authService.enableBiometric().catch((cause: any) => {
+                    if (isUserCancelError(cause)) return;
+                    Alert.alert("Unable to enable biometrics", cause?.errors?.[0]?.message || cause?.message || "Please try again.");
+                  }) },
                 ]);
               }
             } else {
@@ -203,7 +225,7 @@ function LayoutContent() {
   return (
     <CustomerProvider>
       <View style={globalStyles.rootContainer}>
-        <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+        {appStatusBar}
         <Stack screenOptions={{ headerShown: false, contentStyle: globalStyles.rootContainer, animation: "slide_from_right" }}>
           <Stack.Screen name="(tabs)" />
         </Stack>

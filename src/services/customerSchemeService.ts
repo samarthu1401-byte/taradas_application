@@ -5,6 +5,7 @@ import {
   getCustomerSchemes,
   getSchemeTransactions,
   getTop10Transactions,
+  getInstallments,
 } from "../graphql/queries";
 import SchemeService from "./schemeService";
 import { CustomerProfile } from "../context/CustomerContext";
@@ -49,6 +50,18 @@ export interface Transaction {
   installment_amount?: number;
   total_installments?: number;
   gold_carat?: string;
+}
+
+export interface Installment {
+  _id: string;
+  installment_number: number;
+  due_date: string;
+  status: "PENDING" | "PAID";
+  amount_paid?: number;
+  gold_rate?: number;
+  grams_allocated?: number;
+  paid_date?: string;
+  payment_transaction_id?: string;
 }
 
 export interface UserStats {
@@ -186,6 +199,11 @@ class CustomerSchemeService {
     return this.schemeTransactions[customerSchemeId];
   }
 
+  async loadInstallments(customerSchemeId: string): Promise<Installment[]> {
+    const response = await this.query<{ getInstallments: Installment[] }>(getInstallments, { customerSchemeId });
+    return (response.data.getInstallments || []).sort((left, right) => left.installment_number - right.installment_number);
+  }
+
   async enrollScheme(schemeId: string, goldCarat: string, installmentAmount: number): Promise<CustomerScheme> {
     const scheme = SchemeService.getSchemes().find((item) => item._id === schemeId);
     if (!scheme) throw new Error("Scheme not found");
@@ -206,9 +224,9 @@ class CustomerSchemeService {
     return response.data.enrollScheme;
   }
 
-  async createGoldPayment(customerSchemeId: string, amount: number): Promise<any> {
+  async createGoldPayment(customerSchemeId: string, amount: number, installmentsCount = 1): Promise<any> {
     const response = await this.query<{ createGoldPayment: any }>(createGoldPayment, {
-      input: { customerSchemeId, amount },
+      input: { customerSchemeId, amount, installmentsCount },
     });
     return response.data.createGoldPayment;
   }

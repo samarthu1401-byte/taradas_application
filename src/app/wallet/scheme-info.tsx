@@ -1,11 +1,11 @@
 // Complete fix for app/wallet/scheme-info.tsx
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SchemeInfoScreen from "../../screens/SchemeInfoScreen";
 import { globalStyles, THEME } from "../../styles/themeStyles";
 import React from "react";
 import RouteErrorState from "../../components/RouteErrorState";
+import ThemedStatusBar from "../../components/ThemedStatusBar";
 interface GoldScheme {
   _id: string;
   scheme_name: string;
@@ -35,10 +35,7 @@ export default function SchemeInfoRoute() {
       ]}
       edges={["top", "left", "right"]}
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={THEME.colors.background}
-      />
+      <ThemedStatusBar />
       <SchemeInfoScreen schemeData={selectedScheme} />
     </SafeAreaView>
   );
