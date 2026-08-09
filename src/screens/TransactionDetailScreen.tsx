@@ -1,6 +1,8 @@
-import { ArrowLeft, CheckCircle2, Clock, XCircle } from "lucide-react-native";
-import React from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ArrowLeft, CheckCircle2, Clock, Download, XCircle } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useCustomerContext } from "../context/CustomerContext";
+import { sharePaymentReceipt } from "../services/receiptService";
 import { globalStyles, THEME } from "../styles/themeStyles";
 
 interface TransactionDetailProps {
@@ -11,6 +13,7 @@ interface TransactionDetailProps {
   status: string;
   orderId: string;
   installmentsCovered: string;
+  paymentId?: string;
   onBack: () => void;
 }
 
@@ -22,8 +25,11 @@ export default function TransactionDetailScreen({
   status,
   orderId,
   installmentsCovered,
+  paymentId,
   onBack,
 }: TransactionDetailProps) {
+  const { customer } = useCustomerContext();
+  const [generating, setGenerating] = useState(false);
   const isSuccess = status === "SUCCESS";
   const isFailed = status === "FAILED" || status === "ABANDONED";
 
@@ -144,6 +150,25 @@ export default function TransactionDetailScreen({
           </Text>
         </View>
       </View>
+      {isSuccess ? <TouchableOpacity
+        activeOpacity={0.82}
+        disabled={generating}
+        onPress={async () => {
+          setGenerating(true);
+          try {
+            await sharePaymentReceipt({ transactionId: id, orderId, schemeName, customerName: customer?.name || "Customer", customerId: customer?.customerId || "", amount: Number(amount), date, installmentsCovered: Number(installmentsCovered || 1), paymentId });
+          } catch (cause: any) {
+            Alert.alert("Receipt unavailable", cause?.message || "Please try again.");
+          } finally { setGenerating(false); }
+        }}
+        style={{ marginTop: 18, minHeight: 54, borderRadius: 16, backgroundColor: THEME.colors.goldPrimary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 }}
+      >{generating ? <ActivityIndicator color={THEME.colors.black} /> : <Download size={18} color={THEME.colors.black} />}<Text style={{ color: THEME.colors.black, fontWeight: "900", letterSpacing: 1 }}>GENERATE & SHARE RECEIPT</Text></TouchableOpacity> : null}
     </ScrollView>
   );
 }
+
+
+
+
+
+

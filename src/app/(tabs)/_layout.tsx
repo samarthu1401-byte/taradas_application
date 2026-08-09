@@ -1,29 +1,32 @@
 import { Tabs } from "expo-router";
 import { Coins, Home, TrendingUp, Wallet } from "lucide-react-native";
 import React from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context"; // 1. Import the hook
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { globalStyles, THEME } from "../../styles/themeStyles";
+import { useThemeContext } from "../../context/ThemeContext";
 
 export default function TabsLayout() {
-  const insets = useSafeAreaInsets(); // 2. Get the device's exact bottom bezel/gesture bar height
+  const insets = useSafeAreaInsets();
+  const { colors } = useThemeContext();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-
-        // 3. Combine your global styles with the dynamic insets
-        tabBarStyle: [
-          globalStyles.tabBarElement,
-          {
-            paddingBottom: insets.bottom, // Pushes the icons up
-            height: 65 + insets.bottom, // Extends the dark background down (adjust '65' if needed)
-          },
-        ],
-
-        tabBarActiveTintColor: THEME.colors.tabActive,
-        tabBarInactiveTintColor: THEME.colors.tabInactive,
-        tabBarLabelStyle: globalStyles.tabLabelStyle,
+        tabBarStyle: {
+          backgroundColor: colors.tabBarBg,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          paddingBottom: insets.bottom,
+          height: 65 + insets.bottom,
+        },
+        tabBarActiveTintColor: colors.tabActive,
+        tabBarInactiveTintColor: colors.tabInactive,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: "700",
+          marginBottom: 4,
+        },
       }}
     >
       <Tabs.Screen
@@ -38,7 +41,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="sip"
         options={{
-          title: "SIP",
+          title: "Plans",
           tabBarIcon: ({ color, size }) => (
             <TrendingUp size={size} color={color} strokeWidth={2} />
           ),

@@ -1,9 +1,9 @@
 import React from 'react';
-import { StatusBar } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AllTransactionsScreen from '../screens/AllTransactionsScreen';
 import { globalStyles, THEME } from '../styles/themeStyles';
+import ThemedStatusBar from '../components/ThemedStatusBar';
 
 export default function TransactionsRoute() {
   const router = useRouter();
@@ -13,7 +13,7 @@ export default function TransactionsRoute() {
       style={[globalStyles.safeArea, { backgroundColor: THEME.colors.background }]} 
       edges={['top', 'left', 'right']}
     >
-      <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+      <ThemedStatusBar />
       
       <AllTransactionsScreen 
         onBack={() => router.back()} 

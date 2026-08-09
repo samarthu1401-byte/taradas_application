@@ -116,6 +116,7 @@ export default function SipPaymentHistory({ customerSchemeId }: Props) {
                       status: tx.payment_status,
                       orderId: tx.razorpay_order_id,
                       installmentsCovered: tx.installments_covered?.toString(),
+                      paymentId: tx.razorpay_payment_id || "",
                     },
                   })
                 }
@@ -125,7 +126,7 @@ export default function SipPaymentHistory({ customerSchemeId }: Props) {
                     style={[
                       globalStyles.historyStatusContainer,
                       {
-                        backgroundColor: "#241F12",
+                        backgroundColor: THEME.colors.surface,
                       },
                     ]}
                   >
@@ -171,3 +172,7 @@ export default function SipPaymentHistory({ customerSchemeId }: Props) {
     );
   }
 }
+
+
+
+

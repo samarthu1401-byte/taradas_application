@@ -20,7 +20,7 @@ export const createGoldPayment = /* GraphQL */ `
 export const updateMyCustomer = /* GraphQL */ `
   mutation UpdateMyCustomer($input: UpdateMyCustomerInput!) {
     updateMyCustomer(input: $input) {
-      userId customerId name email phoneNumber address city pincode pancardNo createdOn active
+      userId customerId name email phoneNumber address city pincode pancardNo avatarUrl createdOn active
     }
   }
 `;

@@ -112,7 +112,7 @@ export default function GoldSipCard({ loading }: GoldSipCardProps) {
 
               <View>
                 <Text style={globalStyles.sipStatLabel}>
-                  {customerScheme.scheme_type} SIP
+                  {customerScheme.scheme_type} PLAN
                 </Text>
 
                 <Text style={globalStyles.sipStatValue}>

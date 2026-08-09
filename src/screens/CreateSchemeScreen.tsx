@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import CustomerSchemeService from "../services/customerSchemeService";
+import { registerThemedStyles, THEME } from "../styles/themeStyles";
 interface GoldScheme {
   _id: string;
   scheme_name: string;
@@ -35,24 +36,19 @@ export default function CreateSchemeScreen({ schemeData }: { schemeData?: GoldSc
   const [showConfirm, setShowConfirm] = useState(false);
   const [accepted, setAccepted] = useState(false);
 
-  const [goldType, setGoldType] = useState<string | null>(null);
+  const [goldType, setGoldType] = useState<string>("24K");
   const investmentAmount = Number(selectedScheme.installment_amount || 0);
   const tenure = Number(selectedScheme.total_installments || 0);
 
   const totalInvestment = investmentAmount * tenure;
 
   const handleEnroll = async () => {
-    if (!goldType) {
-      Alert.alert("Select Gold Type", "Choose 18K, 22K, or 24K before continuing.");
-      return;
-    }
-
     try {
       setLoading(true);
 
       await CustomerSchemeService.enrollScheme(
         selectedScheme._id,
-              goldType,
+        "24K",
         investmentAmount,
       );
       setShowConfirm(false);
@@ -132,45 +128,22 @@ export default function CreateSchemeScreen({ schemeData }: { schemeData?: GoldSc
           <Text style={[styles.value, { marginBottom: 0 }]}>{selectedScheme.total_installments}</Text>
         </View>
 
-        <Text style={styles.sectionLabel}>Select Gold Type</Text>
-        <View style={styles.goldTypeRow}>
-          {["24K", "22K", "18K"].map((type) => (
-            <TouchableOpacity
-              key={type}
-              style={[
-                styles.goldBtn,
-                goldType === type && styles.goldBtnActive,
-              ]}
-              onPress={() => setGoldType(type)}
-            >
-              <Text
-                style={
-                  goldType === type ? styles.goldTextActive : styles.goldText
-                }
-              >
-                {type}
-              </Text>
-            </TouchableOpacity>
-          ))}
+        <View style={{ backgroundColor: THEME.colors.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: THEME.colors.goldDark, marginVertical: 14 }}>
+          <Text style={{ color: THEME.colors.goldPrimary, fontSize: 15, fontWeight: "900" }}>24K Pure Gold (99.9%)</Text>
+          <Text style={{ color: THEME.colors.textSecondary, fontSize: 12, marginTop: 4 }}>All gold accumulated in Taradas schemes is strictly 24K Hallmark Pure Gold.</Text>
         </View>
 
         <TouchableOpacity
           style={[styles.ctaButton, loading && { opacity: 0.6 }]}
           disabled={loading}
-          onPress={() => {
-            if (!goldType) {
-              Alert.alert("Select Gold Type", "Choose 18K, 22K, or 24K before continuing.");
-              return;
-            }
-
-            setShowConfirm(true);
-          }}
+          onPress={() => setShowConfirm(true)}
         >
           <Text style={styles.ctaText}>
             {loading ? "ENROLLING..." : "START SCHEME"}
           </Text>
         </TouchableOpacity>
       </ScrollView>
+
       <Modal visible={showConfirm} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
@@ -185,7 +158,7 @@ export default function CreateSchemeScreen({ schemeData }: { schemeData?: GoldSc
 
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Gold Type</Text>
-              <Text style={styles.summaryValue}>{goldType}</Text>
+              <Text style={styles.summaryValue}>24K Pure Gold</Text>
             </View>
 
             <View style={styles.summaryRow}>
@@ -211,7 +184,7 @@ export default function CreateSchemeScreen({ schemeData }: { schemeData?: GoldSc
               </Text>
             </View>
 
-            <Text style={{ color: "#777", fontSize: 11, textAlign: "right", marginTop: -5, marginBottom: 12 }}>₹{investmentAmount.toLocaleString("en-IN")} × {tenure} installments</Text>
+            <Text style={{ color: THEME.colors.textSecondary, fontSize: 11, textAlign: "right", marginTop: -5, marginBottom: 12 }}>₹{investmentAmount.toLocaleString("en-IN")} × {tenure} installments</Text>
 
             <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Payment Frequency</Text><Text style={styles.summaryValue}>{selectedScheme.scheme_type}</Text></View>
 
@@ -278,7 +251,7 @@ export default function CreateSchemeScreen({ schemeData }: { schemeData?: GoldSc
   );
 }
 
-const styles = StyleSheet.create({
+const styles = registerThemedStyles(StyleSheet.create({
   container: { flex: 1, backgroundColor: "#0F0F0F" }, // Deep dark background
   header: {
     flexDirection: "row",
@@ -433,4 +406,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginLeft: 8,
   },
-});
+}));

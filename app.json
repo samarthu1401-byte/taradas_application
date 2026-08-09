@@ -2,13 +2,14 @@
   "expo": {
     "name": "Taradas",
     "slug": "Taradas",
-    "version": "1.0.2",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "taradas",
     "userInterfaceStyle": "automatic",
     "ios": {},
     "android": {
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#AF175F",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
@@ -40,6 +41,14 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "Allow Taradas to use Face ID for secure app unlock."
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "color": "#D4AF37",
+          "defaultChannel": "payment-reminders"
         }
       ]
     ],

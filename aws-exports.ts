@@ -12,6 +12,12 @@ const awsConfig = {
       },
     },
   },
+  Storage: {
+    S3: {
+      bucket: "taradasscheme123",
+      region: "ap-south-1",
+    },
+  },
   API: {
     GraphQL: {
       endpoint:

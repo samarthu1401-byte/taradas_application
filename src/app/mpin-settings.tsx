@@ -1,10 +1,11 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { Alert, StatusBar, View } from "react-native";
+import { Alert, View } from "react-native";
 import { useCustomerContext } from "../context/CustomerContext";
 import MpinEntryScreen from "../screens/MpinEntryScreen";
 import { authService } from "../services/authService";
-import { globalStyles, THEME } from "../styles/themeStyles";
+import { globalStyles } from "../styles/themeStyles";
+import ThemedStatusBar from "../components/ThemedStatusBar";
 
 export default function MpinSettingsRoute() {
   const router = useRouter();
@@ -12,7 +13,7 @@ export default function MpinSettingsRoute() {
 
   return (
     <View style={globalStyles.rootContainer}>
-      <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+      <ThemedStatusBar />
       <MpinEntryScreen
         title="Change MPIN"
         subtitle="Create a new 6-digit MPIN for this device."

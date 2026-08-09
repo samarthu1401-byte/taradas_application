@@ -1,7 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { AlertTriangle, RefreshCcw } from "lucide-react-native";
-import { THEME } from "../../styles/themeStyles";
+import { registerThemedStyles, THEME } from "../../styles/themeStyles";
 
 interface Props {
   children?: ReactNode;
@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-const styles = StyleSheet.create({
+const styles = registerThemedStyles(StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: THEME.colors.background,
@@ -105,4 +105,4 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 1,
   },
-});
+}));

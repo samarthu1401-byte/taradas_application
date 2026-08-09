@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, Clock3, Wallet, XCircle } from "lucide-react-n
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -54,7 +55,7 @@ export default function AllTransactionsScreen({
     void loadAllTransactions();
   }, [loadAllTransactions]);
 
-  if (loading) {
+  if (loading && transactions.length === 0) {
     return (
       <View
         style={{
@@ -77,6 +78,7 @@ export default function AllTransactionsScreen({
     <ScrollView
       style={globalStyles.scrollView}
       contentContainerStyle={globalStyles.contentContainer}
+      refreshControl={<RefreshControl refreshing={loading && transactions.length > 0} onRefresh={() => void loadAllTransactions()} tintColor={THEME.colors.goldPrimary} colors={[THEME.colors.goldPrimary]} />}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
@@ -101,7 +103,7 @@ export default function AllTransactionsScreen({
         </Text>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }} contentContainerStyle={{ gap: 8 }}>{["ALL", "SUCCESS", "FAILED", "PENDING", "ABANDONED"].map((status) => <TouchableOpacity key={status} onPress={() => setStatusFilter(status)} style={{ borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8, backgroundColor: statusFilter === status ? THEME.colors.goldPrimary : "#211D15", borderWidth: 1, borderColor: statusFilter === status ? THEME.colors.goldPrimary : "#3B3222" }}><Text style={{ color: statusFilter === status ? "#171208" : THEME.colors.textSecondary, fontSize: 11, fontWeight: "800" }}>{status}</Text></TouchableOpacity>)}</ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }} contentContainerStyle={{ gap: 8 }}>{["ALL", "SUCCESS", "FAILED", "PENDING", "ABANDONED"].map((status) => <TouchableOpacity key={status} onPress={() => setStatusFilter(status)} style={{ borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8, backgroundColor: statusFilter === status ? THEME.colors.goldPrimary : THEME.colors.surface, borderWidth: 1, borderColor: statusFilter === status ? THEME.colors.goldPrimary : THEME.colors.border }}><Text style={{ color: statusFilter === status ? THEME.colors.black : THEME.colors.textSecondary, fontSize: 11, fontWeight: "800" }}>{status}</Text></TouchableOpacity>)}</ScrollView>
 
       {visibleTransactions.length === 0 ? (
         <View style={globalStyles.emptyStateContainer}>
@@ -185,3 +187,7 @@ export default function AllTransactionsScreen({
     </ScrollView>
   );
 }
+
+
+
+

@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Info } from "lucide-react-native";
-import React, { useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ArrowLeft, CalendarDays, CheckCircle2, CircleAlert, Clock3, Info } from "lucide-react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import SipPaymentHistory from "../components/SipPaymentHistory";
 import { STRINGS } from "../constants/strings";
-import CustomerSchemeService from "../services/customerSchemeService";
+import CustomerSchemeService, { Installment } from "../services/customerSchemeService";
 import SchemeService from "../services/schemeService";
 import { globalStyles, THEME } from "../styles/themeStyles";
 import { useCustomerContext } from "../context/CustomerContext";
@@ -18,9 +18,18 @@ export default function SchemeDetailScreen({
   onBack,
 }: SchemeDetailScreenProps) {
   const router = useRouter();
-  const { customer, refresh } = useCustomerContext();
+  const { customer, loading, refresh } = useCustomerContext();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [redeeming, setRedeeming] = useState(false);
+  const [installments, setInstallments] = useState<Installment[]>([]);
+  const [scheduleLoading, setScheduleLoading] = useState(true);
+  const loadSchedule = useCallback(async () => {
+    if (!id) return;
+    setScheduleLoading(true);
+    try { setInstallments(await CustomerSchemeService.loadInstallments(id)); }
+    finally { setScheduleLoading(false); }
+  }, [id]);
+  useEffect(() => { void loadSchedule(); }, [loadSchedule]);
 
   const customerScheme = CustomerSchemeService.getCustomerSchemes().find(
     (x) => x._id === id,
@@ -63,11 +72,16 @@ export default function SchemeDetailScreen({
     start: new Date(customerScheme.enrolled_date).toLocaleDateString("en-IN"),
     end: new Date(customerScheme.maturity_date).toLocaleDateString("en-IN"),
   };
+  const firstOpenIndex = installments.findIndex((item) => item.status !== "PAID");
+  const scheduleStart = Math.max(0, (firstOpenIndex < 0 ? installments.length : firstOpenIndex) - 3);
+  const visibleInstallments = installments.slice(scheduleStart, scheduleStart + 6);
+  const progress = customerScheme.total_installments > 0 ? Math.min(100, ((customerScheme.installments_paid || 0) / customerScheme.total_installments) * 100) : 0;
 
   return (
     <ScrollView
       style={globalStyles.scrollView}
       contentContainerStyle={globalStyles.contentContainer}
+      refreshControl={<RefreshControl refreshing={loading || scheduleLoading} onRefresh={() => void Promise.all([refresh(), loadSchedule()])} tintColor={THEME.colors.goldPrimary} colors={[THEME.colors.goldPrimary]} />}
       showsVerticalScrollIndicator={false}
     >
       <View
@@ -143,12 +157,6 @@ export default function SchemeDetailScreen({
         </View>
         <View style={[globalStyles.detailRow, { paddingVertical: 12 }]}>
           <Text style={globalStyles.detailRowLabel}>
-            {STRINGS.wallet.schemeId}
-          </Text>
-          <Text style={globalStyles.detailRowValue}>{customerScheme._id}</Text>
-        </View>
-        <View style={[globalStyles.detailRow, { paddingVertical: 12 }]}>
-          <Text style={globalStyles.detailRowLabel}>
             {STRINGS.wallet.goldAccumulated}
           </Text>
           <Text
@@ -180,10 +188,47 @@ export default function SchemeDetailScreen({
           <Text style={globalStyles.detailRowValue}>{accountDetails.end}</Text>
         </View>
       </View>
+      <View style={[globalStyles.infoCard, { marginBottom: 20, padding: 18 }]}>
+        <Text style={globalStyles.infoSectionTitle}>PLAN PROGRESS</Text>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 14 }}><Text style={{ color: THEME.colors.white, fontWeight: "800" }}>{customerScheme.installments_paid || 0} of {customerScheme.total_installments} confirmed</Text><Text style={{ color: THEME.colors.goldPrimary, fontWeight: "900" }}>{progress.toFixed(1)}%</Text></View>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: THEME.colors.borderDark, overflow: "hidden", marginTop: 12 }}><View style={{ width: `${Math.max(progress, customerScheme.installments_paid ? 1.5 : 0)}%`, height: "100%", backgroundColor: THEME.colors.goldPrimary }} /></View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 14 }}><Text style={{ color: THEME.colors.textSecondary, fontSize: 12 }}>Matures {accountDetails.end}</Text><Text style={{ color: THEME.colors.goldLight, fontSize: 12, fontWeight: "700" }}>{accountDetails.gold}</Text></View>
+      </View>
+      <View style={[globalStyles.infoCard, { marginBottom: 22, padding: 16 }]}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <CalendarDays size={16} color={THEME.colors.goldPrimary} />
+          <Text style={globalStyles.infoSectionTitle}>PAYMENT CALENDAR</Text>
+        </View>
+        {scheduleLoading ? <ActivityIndicator style={{ marginVertical: 16 }} color={THEME.colors.goldPrimary} /> : visibleInstallments.map((item) => {
+          const dueKey = indiaDateKey(item.due_date);
+          const todayKey = indiaDateKey();
+          const state = item.status === "PAID" ? "PAID" : dueKey < todayKey ? "MISSED" : dueKey === todayKey ? "TODAY" : "UPCOMING";
+          const stateConfig = {
+            PAID:     { Icon: CheckCircle2, color: THEME.colors.success,      textColor: THEME.colors.textSecondary },
+            MISSED:   { Icon: CircleAlert,  color: THEME.colors.danger,       textColor: THEME.colors.danger },
+            TODAY:    { Icon: Clock3,       color: THEME.colors.goldPrimary,  textColor: THEME.colors.goldPrimary },
+            UPCOMING: { Icon: Clock3,       color: THEME.colors.textMuted,    textColor: THEME.colors.textMuted },
+          }[state];
+          return (
+            <View key={item._id} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: THEME.colors.borderDark }}>
+              <stateConfig.Icon size={17} color={stateConfig.color} strokeWidth={2} style={{ marginRight: 10 }} />
+              <Text style={{ color: THEME.colors.white, fontSize: 13, fontWeight: "600", flex: 1 }}>
+                #{item.installment_number}{'  '}<Text style={{ color: stateConfig.textColor, fontWeight: "400" }}>{indiaDisplayDate(item.due_date)}</Text>
+              </Text>
+              {state === "PAID" && item.grams_allocated ? (
+                <Text style={{ color: THEME.colors.goldLight, fontSize: 10, fontWeight: "700" }}>{item.grams_allocated.toFixed(4)}g</Text>
+              ) : (
+                <Text style={{ color: stateConfig.textColor, fontSize: 11, fontWeight: "600" }}>₹{customerScheme.installment_amount.toLocaleString("en-IN")}</Text>
+              )}
+            </View>
+          );
+        })}
+        {!scheduleLoading && !visibleInstallments.length ? <Text style={{ color: THEME.colors.textSecondary, textAlign: "center", paddingVertical: 16 }}>Schedule unavailable.</Text> : null}
+      </View>
       {/* Dynamic Payment Block */}
       <View style={{ marginBottom: 24 }}>
         {customerScheme.status === "MATURED" ? (
-          <TouchableOpacity style={[globalStyles.payNowButtonLarge, { marginBottom: 0 }]} disabled={redeeming} onPress={requestRedemption}>{redeeming ? <ActivityIndicator color="#171208" /> : <Text style={globalStyles.payNowButtonTextLarge}>REQUEST GOLD REDEMPTION</Text>}</TouchableOpacity>
+          <TouchableOpacity style={[globalStyles.payNowButtonLarge, { marginBottom: 0 }]} disabled={redeeming} onPress={requestRedemption}>{redeeming ? <ActivityIndicator color={THEME.colors.black} /> : <Text style={globalStyles.payNowButtonTextLarge}>REQUEST GOLD REDEMPTION</Text>}</TouchableOpacity>
         ) : customerScheme.status === "REDEMPTION_PENDING" ? (
           <View style={[globalStyles.paymentStatusBanner, { marginBottom: 0 }]}><Info size={20} color={THEME.colors.goldPrimary} /><Text style={globalStyles.paymentStatusText}>Redemption request pending administrator approval.</Text></View>
         ) : customerScheme.status === "REDEEMED" ? (
@@ -216,3 +261,9 @@ export default function SchemeDetailScreen({
     </ScrollView>
   );
 }
+
+
+
+
+
+

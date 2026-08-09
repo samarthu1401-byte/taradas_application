@@ -139,8 +139,8 @@ export default function LoginScreen({
         </TouchableOpacity>
 
         <View style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: 18 }}>
-          <TouchableOpacity onPress={() => { setAcceptedLegal((value) => !value); clearError(); }} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedLegal }} style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: acceptedLegal ? THEME.colors.goldPrimary : "#625B4E", backgroundColor: acceptedLegal ? THEME.colors.goldPrimary : "transparent", alignItems: "center", justifyContent: "center", marginRight: 10, marginTop: 1 }}>
-            {acceptedLegal ? <Check size={15} color="#17130A" strokeWidth={3} /> : null}
+          <TouchableOpacity onPress={() => { setAcceptedLegal((value) => !value); clearError(); }} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedLegal }} style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: acceptedLegal ? THEME.colors.goldPrimary : THEME.colors.border, backgroundColor: acceptedLegal ? THEME.colors.goldPrimary : "transparent", alignItems: "center", justifyContent: "center", marginRight: 10, marginTop: 1 }}>
+            {acceptedLegal ? <Check size={15} color={THEME.colors.black} strokeWidth={3} /> : null}
           </TouchableOpacity>
           <Text style={{ flex: 1, color: THEME.colors.textSecondary, fontSize: 12, lineHeight: 19 }}>
             I agree to the <Text onPress={() => void WebBrowser.openBrowserAsync("https://taradas-jewellers.vercel.app/terms-and-conditions")} style={{ color: THEME.colors.goldPrimary, fontWeight: "800", textDecorationLine: "underline" }}>Terms & Conditions</Text> and <Text onPress={() => void WebBrowser.openBrowserAsync("https://taradas-jewellers.vercel.app/privacy-policy")} style={{ color: THEME.colors.goldPrimary, fontWeight: "800", textDecorationLine: "underline" }}>Privacy Policy</Text>.
@@ -165,3 +165,6 @@ export default function LoginScreen({
     </ScrollView>
   );
 }
+
+
+

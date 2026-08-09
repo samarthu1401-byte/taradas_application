@@ -7,6 +7,7 @@ import {
 } from "react-native";
 import { Image } from "expo-image";
 import Carousel from "react-native-reanimated-carousel";
+import { registerThemedStyles } from "../styles/themeStyles";
 
 const width = Dimensions.get("window").width;
 
@@ -61,7 +62,7 @@ export default function JewelryCarousel() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = registerThemedStyles(StyleSheet.create({
   container: { marginVertical: 24, alignItems: "center" },
   card: {
     marginHorizontal: 8,
@@ -93,11 +94,11 @@ const styles = StyleSheet.create({
     marginVertical: 16,
   },
   subtitle: {
-    color: "#FFFFFF",
+    color: "white",
     fontSize: 13,
     textAlign: "center",
     lineHeight: 22,
     letterSpacing: 0.8,
     fontStyle: "italic",
   },
-});
+}));

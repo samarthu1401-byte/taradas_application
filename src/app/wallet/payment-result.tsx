@@ -1,27 +1,30 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, ChevronRight, CircleX, Clock3, House, RefreshCw, ShieldCheck } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCustomerContext } from "../../context/CustomerContext";
 import CustomerSchemeService from "../../services/customerSchemeService";
-import { THEME } from "../../styles/themeStyles";
+import { registerThemedStyles, THEME } from "../../styles/themeStyles";
+import ThemedStatusBar from "../../components/ThemedStatusBar";
 
 type ResultStatus = "processing" | "success" | "failed" | "cancelled";
 
 export default function PaymentResultRoute() {
   const router = useRouter();
   const { refresh } = useCustomerContext();
-  const params = useLocalSearchParams<{ status?: ResultStatus; customerSchemeId?: string; message?: string; paymentId?: string; orderId?: string }>();
+  const params = useLocalSearchParams<{ status?: ResultStatus; customerSchemeId?: string; installmentsCount?: string; message?: string; paymentId?: string; orderId?: string }>();
   const initialStatus: ResultStatus = ["processing", "success", "failed", "cancelled"].includes(String(params.status)) ? params.status as ResultStatus : "failed";
   const [status, setStatus] = useState<ResultStatus>(initialStatus);
   const [timedOut, setTimedOut] = useState(false);
+  const [pollVersion, setPollVersion] = useState(0);
 
   useEffect(() => {
     if (status !== "processing" || !params.customerSchemeId || !params.orderId) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
+    setTimedOut(false);
 
     const checkSettlement = async () => {
       try {
@@ -40,19 +43,19 @@ export default function PaymentResultRoute() {
         // Keep checking while Razorpay and the webhook finish processing.
       }
       attempts += 1;
-      if (!stopped && attempts < 15) timer = setTimeout(checkSettlement, 2000);
+      if (!stopped && attempts < 45) timer = setTimeout(checkSettlement, 2000);
       else if (!stopped) setTimedOut(true);
     };
 
     void checkSettlement();
     return () => { stopped = true; if (timer) clearTimeout(timer); };
-  }, [params.customerSchemeId, params.orderId, refresh, status]);
+  }, [params.customerSchemeId, params.orderId, pollVersion, refresh, status]);
 
   const successful = status === "success";
   const processing = status === "processing";
   const title = successful ? "Payment successful" : processing ? (timedOut ? "Confirmation delayed" : "Confirming payment") : status === "cancelled" ? "Payment cancelled" : "Payment failed";
   const message = successful
-    ? "Your installment and gold allocation are confirmed in your scheme wallet."
+    ? `${Number(params.installmentsCount || 1)} advance payment${Number(params.installmentsCount || 1) > 1 ? "s were" : " was"} confirmed and the gold allocation is updated.`
     : processing
       ? timedOut ? "Razorpay received the payment, but confirmation is taking longer than expected. It will update automatically after the webhook completes." : "Please wait while we verify the payment and credit gold to your scheme."
       : params.message || "No amount was credited to your gold savings.";
@@ -62,7 +65,7 @@ export default function PaymentResultRoute() {
     : router.replace("/(tabs)/wallet");
 
   return <SafeAreaView style={styles.safeArea} edges={["top", "bottom", "left", "right"]}>
-    <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+    <ThemedStatusBar />
     <View style={styles.content}>
       <View style={[styles.resultCard, successful ? styles.successCard : processing ? styles.processingCard : styles.failureCard]}>
         <View style={[styles.iconHalo, successful ? styles.successHalo : processing ? styles.processingHalo : styles.failureHalo]}>
@@ -76,14 +79,14 @@ export default function PaymentResultRoute() {
       </View>
 
       <View style={styles.actions}>
-        {(successful || (processing && timedOut)) ? <TouchableOpacity style={styles.primaryButton} activeOpacity={0.84} onPress={viewScheme}><Text style={styles.primaryText}>{successful ? "VIEW UPDATED SCHEME" : "VIEW SCHEME STATUS"}</Text><ChevronRight size={19} color="#171208" /></TouchableOpacity> : !processing ? <TouchableOpacity style={styles.primaryButton} activeOpacity={0.84} onPress={() => router.back()}><RefreshCw size={18} color="#171208" /><Text style={styles.primaryText}>TRY AGAIN</Text></TouchableOpacity> : null}
+        {successful ? <TouchableOpacity style={styles.primaryButton} activeOpacity={0.84} onPress={viewScheme}><Text style={styles.primaryText}>VIEW UPDATED PLAN</Text><ChevronRight size={19} color={THEME.colors.black} /></TouchableOpacity> : processing && timedOut ? <TouchableOpacity style={styles.primaryButton} activeOpacity={0.84} onPress={() => setPollVersion((value) => value + 1)}><RefreshCw size={18} color={THEME.colors.black} /><Text style={styles.primaryText}>CHECK PAYMENT STATUS</Text></TouchableOpacity> : !processing ? <TouchableOpacity style={styles.primaryButton} activeOpacity={0.84} onPress={() => router.back()}><RefreshCw size={18} color={THEME.colors.black} /><Text style={styles.primaryText}>TRY AGAIN</Text></TouchableOpacity> : null}
         <TouchableOpacity style={styles.secondaryButton} activeOpacity={0.76} onPress={() => router.replace("/(tabs)")}><House size={17} color={THEME.colors.goldPrimary} /><Text style={styles.secondaryText}>BACK TO HOME</Text></TouchableOpacity>
       </View>
     </View>
   </SafeAreaView>;
 }
 
-const styles = StyleSheet.create({
+const styles = registerThemedStyles(StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: THEME.colors.background },
   content: { flex: 1, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 28 },
   resultCard: { borderRadius: 28, borderWidth: 1, paddingHorizontal: 22, paddingVertical: 32, alignItems: "center", backgroundColor: "#151209" },
@@ -97,14 +100,17 @@ const styles = StyleSheet.create({
   eyebrow: { color: THEME.colors.goldPrimary, fontSize: 10, fontWeight: "800", letterSpacing: 2.1, marginBottom: 10 },
   title: { color: THEME.colors.white, fontSize: 27, fontWeight: "800", textAlign: "center" },
   message: { color: THEME.colors.textSecondary, fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 12, maxWidth: 310 },
-  referenceBox: { width: "100%", backgroundColor: "#0E0C07", borderRadius: 14, borderWidth: 1, borderColor: THEME.colors.borderDark, padding: 14, marginTop: 24 },
+  referenceBox: { width: "100%", backgroundColor: THEME.colors.cardBg, borderRadius: 14, borderWidth: 1, borderColor: THEME.colors.borderDark, padding: 14, marginTop: 24 },
   referenceLabel: { color: THEME.colors.textMuted, fontSize: 9, fontWeight: "800", letterSpacing: 1.5 },
   referenceValue: { color: THEME.colors.goldLight, fontSize: 12, fontWeight: "700", marginTop: 7 },
   securityRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 22 },
   securityText: { color: THEME.colors.goldMuted, fontSize: 12, flex: 1 },
   actions: { marginTop: 22, gap: 12 },
   primaryButton: { minHeight: 54, borderRadius: 16, backgroundColor: THEME.colors.goldPrimary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
-  primaryText: { color: "#171208", fontSize: 12, fontWeight: "900", letterSpacing: 1.1 },
+  primaryText: { color: THEME.colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 1.1 },
   secondaryButton: { minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: THEME.colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
   secondaryText: { color: THEME.colors.goldPrimary, fontSize: 11, fontWeight: "800", letterSpacing: 1 },
-});
+}));
+
+
+

@@ -1,9 +1,13 @@
 import { generateClient } from "aws-amplify/api";
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getMyCustomer } from "../graphql/queries";
+import { Alert } from "react-native";
+import { getAvatarUploadUrl, getMyCustomer } from "../graphql/queries";
+import { updateMyCustomer } from "../graphql/mutations";
 import CustomerSchemeService from "../services/customerSchemeService";
 import GoldRateService from "../services/goldRateService";
 import SchemeService from "../services/schemeService";
+import NotificationService from "../services/notificationService";
+import { avatarService } from "../services/avatarService";
 
 export type CustomerProfile = {
   userId: string;
@@ -15,6 +19,7 @@ export type CustomerProfile = {
   city?: string | null;
   pincode?: string | null;
   pancardNo?: string | null;
+  avatarUrl?: string | null;
 };
 
 type CustomerContextValue = {
@@ -22,6 +27,7 @@ type CustomerContextValue = {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
+  updateAvatar: (url: string | null) => Promise<void>;
 };
 
 const CustomerContext = createContext<CustomerContextValue | undefined>(undefined);
@@ -45,6 +51,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       ]);
       await GoldRateService.loadGoldRates().catch(() => []);
       await CustomerSchemeService.loadUser();
+      await NotificationService.sync(CustomerSchemeService.getCustomerSchemes()).catch(() => undefined);
       setCustomer(profile);
     } catch (cause: any) {
       CustomerSchemeService.clear();
@@ -55,11 +62,57 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateAvatar = useCallback(async (uri: string | null) => {
+    if (!customer) return;
+    try {
+      const client = generateClient();
+      let targetAvatarUrl: string | null = null;
+
+      if (uri) {
+        // 1. Fetch pre-signed S3 upload URL from Lambda
+        const presignedResponse = await client.graphql({
+          query: getAvatarUploadUrl,
+          authMode: "userPool",
+        });
+        const uploadUrl = (presignedResponse as any).data.getAvatarUploadUrl;
+
+        // 2. Upload image binary directly to S3
+        const uploadOk = await avatarService.uploadToS3(uploadUrl, uri);
+        if (!uploadOk) {
+          throw new Error("Failed to upload profile photo to cloud storage.");
+        }
+
+        // 3. Construct permanent public S3 URL (with timestamp for cache busting)
+        targetAvatarUrl = `https://taradasscheme123.s3.ap-south-1.amazonaws.com/avatars/${customer.customerId}.jpg?t=${Date.now()}`;
+      }
+
+      // 4. Save public S3 URL in MongoDB database via AppSync mutation
+      const result = await client.graphql({
+        query: updateMyCustomer,
+        variables: {
+          input: {
+            name: customer.name,
+            address: customer.address || "",
+            city: customer.city || "",
+            pincode: customer.pincode || "",
+            avatarUrl: targetAvatarUrl,
+          },
+        },
+        authMode: "userPool",
+      });
+      const updated = (result as any).data.updateMyCustomer as CustomerProfile;
+      setCustomer((prev) => (prev ? { ...prev, avatarUrl: updated.avatarUrl || targetAvatarUrl } : null));
+    } catch (cause: any) {
+      const msg = cause?.errors?.[0]?.message || cause?.message || "Unable to save profile photo.";
+      Alert.alert("Photo Update Failed", msg);
+    }
+  }, [customer]);
+
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  const value = useMemo(() => ({ customer, loading, error, refresh }), [customer, error, loading, refresh]);
+  const value = useMemo(() => ({ customer, loading, error, refresh, updateAvatar }), [customer, error, loading, refresh, updateAvatar]);
   return <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>;
 }
 

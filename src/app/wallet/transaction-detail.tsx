@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import TransactionDetailScreen from "../../screens/TransactionDetailScreen";
-import { globalStyles, THEME } from "../../styles/themeStyles";
+import { globalStyles } from "../../styles/themeStyles";
 import React from "react";
+import ThemedStatusBar from "../../components/ThemedStatusBar";
 
 export default function TransactionDetailRoute() {
   const router = useRouter();
@@ -16,6 +16,7 @@ export default function TransactionDetailRoute() {
     status: string;
     orderId: string;
     installmentsCovered: string;
+    paymentId?: string;
   }>();
 
   return (
@@ -23,10 +24,7 @@ export default function TransactionDetailRoute() {
       style={globalStyles.safeArea}
       edges={["top", "left", "right"]}
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={THEME.colors.background}
-      />
+      <ThemedStatusBar />
 
       <TransactionDetailScreen
         id={params.id ?? ""}
@@ -36,6 +34,7 @@ export default function TransactionDetailRoute() {
         status={params.status ?? ""}
         orderId={params.orderId ?? ""}
         installmentsCovered={params.installmentsCovered ?? "0"}
+        paymentId={params.paymentId ?? ""}
         onBack={() => router.back()}
       />
     </SafeAreaView>
