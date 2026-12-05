@@ -10,7 +10,7 @@ type ThemeContextType = {
 };
 
 const ThemeContext = createContext<ThemeContextType>({
-  isDark: true,
+  isDark: false,
   toggleTheme: () => {},
   colors: THEME.colors,
 });
@@ -18,7 +18,8 @@ const ThemeContext = createContext<ThemeContextType>({
 const THEME_STORAGE_KEY = "taradas_app_theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [isDark, setIsDark] = useState<boolean>(true);
+  // New installations start in the more readable light theme; saved choices still win.
+  const [isDark, setIsDark] = useState<boolean>(false);
 
   const applyTheme = (dark: boolean) => {
     Object.assign(THEME.colors, dark ? DARK_THEME_COLORS : LIGHT_THEME_COLORS);

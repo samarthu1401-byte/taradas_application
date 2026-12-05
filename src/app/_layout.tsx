@@ -3,11 +3,11 @@ import { Amplify } from "aws-amplify";
 import { fetchAuthSession, getCurrentUser, signOut } from "aws-amplify/auth";
 import { Hub } from "aws-amplify/utils";
 import { Stack, useRouter } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, StatusBar, View } from "react-native";
 
 import awsConfig from "../../aws-exports";
-import AppSplashScreen from "../components/AppSplashScreen";
 import { CustomerProvider } from "../context/CustomerContext";
 import { ThemeProvider, useThemeContext } from "../context/ThemeContext";
 import LoginScreen from "../screens/LoginScreen";
@@ -37,14 +37,12 @@ function LayoutContent() {
   const router = useRouter();
   const [authenticated, setAuthenticated] = useState(false);
   const [bootstrapping, setBootstrapping] = useState(true);
-  const [showSplash, setShowSplash] = useState(true);
   const [authView, setAuthView] = useState<AuthView>("login");
   const [customerId, setCustomerId] = useState("");
   const customSignInInProgress = useRef(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 5000);
-    return () => clearTimeout(timer);
+    void SplashScreen.hideAsync();
   }, []);
 
   useEffect(() => {
@@ -68,7 +66,8 @@ function LayoutContent() {
         setAuthenticated(true);
         setAuthView((await authService.hasMpinDevice(username)) ? "unlock-mpin" : "setup-mpin");
       } catch {
-        await signOut({ global: true }).catch(() => undefined);
+        // Do not block the first screen on a remote sign-out when no session exists.
+        void signOut({ global: true }).catch(() => undefined);
         const mpinCustomerId = await authService.getMpinCustomerId();
         if (mpinCustomerId) {
           setCustomerId(mpinCustomerId);
@@ -105,14 +104,6 @@ function LayoutContent() {
 
   const { isDark } = useThemeContext();
   const appStatusBar = <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={THEME.colors.background} />;
-
-  if (showSplash) {
-    return <AppSplashScreen />;
-  }
-
-  if (bootstrapping) {
-    return <View style={globalStyles.rootContainer}>{appStatusBar}</View>;
-  }
 
   if (!authenticated) {
     if (authView === "reset" || authView === "new-password") {

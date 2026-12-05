@@ -7,7 +7,6 @@ import {
     Text,
     TouchableOpacity,
     View,
-    Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { STRINGS } from "../constants/strings";
@@ -79,10 +78,6 @@ export default function PaymentScreen({
         totalAmount,
         payableInstallments,
       );
-      if (Platform.OS !== "web") {
-        router.push({ pathname: "/wallet/razorpay-checkout", params: { order: JSON.stringify(order), customerSchemeId: customerScheme._id, installmentsCount: String(payableInstallments), customer: JSON.stringify(customer || {}) } });
-        return;
-      }
       const paymentResult = await PaymentService.openPayment(order, customer || {});
 
       if (!paymentResult.success) {

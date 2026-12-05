@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { Check } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +26,7 @@ export default function LoginScreen({
   const [acceptedLegal, setAcceptedLegal] = useState(false);
 
   const handleLogin = async () => {
+    Keyboard.dismiss();
     if (!acceptedLegal) {
       setErrorMessage("Accept the Terms & Conditions and Privacy Policy to continue.");
       return;
@@ -63,6 +64,7 @@ export default function LoginScreen({
   const clearError = () => { if (errorMessage) setErrorMessage(""); };
 
   const handleForgotPassword = async () => {
+    Keyboard.dismiss();
     if (!customerId.trim()) {
       setErrorMessage("Enter your customer ID first.");
       return;
@@ -79,17 +81,24 @@ export default function LoginScreen({
   };
 
   return (
-    <ScrollView
+    <KeyboardAvoidingView
       style={[globalStyles.safeArea, { backgroundColor: THEME.colors.background }]}
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: "center",
-        paddingHorizontal: 18,
-        paddingTop: insets.top + 12,
-        paddingBottom: insets.bottom + 20,
-      }}
-      keyboardShouldPersistTaps="handled"
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={insets.top}
     >
+      <ScrollView
+        style={{ backgroundColor: THEME.colors.background }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: "center",
+          paddingHorizontal: 18,
+          paddingTop: insets.top + 12,
+          paddingBottom: insets.bottom + 28,
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        automaticallyAdjustKeyboardInsets
+      >
       <View style={globalStyles.authCard}>
         <AuthHeader title={STRINGS.auth.loginTitle} subtitle={STRINGS.auth.loginSub} />
 
@@ -115,6 +124,8 @@ export default function LoginScreen({
           value={password}
           onChangeText={(val) => { setPassword(val); clearError(); }}
           isPassword
+          returnKeyType="done"
+          onSubmitEditing={() => void handleLogin()}
         />
 
         {errorMessage ? (
@@ -162,7 +173,8 @@ export default function LoginScreen({
           )}
         </TouchableOpacity>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -12,9 +12,11 @@ interface CustomInputProps {
   isPassword?: boolean;
   keyboardType?: 'default' | 'email-address' | 'phone-pad';
   editable?: boolean; // Add this line
+  returnKeyType?: 'done' | 'next' | 'go' | 'send';
+  onSubmitEditing?: () => void;
 }
 
-export default function CustomInput({ label, placeholder, value, onChangeText, prefix, isPassword, keyboardType = 'default',editable = true  }: CustomInputProps) {
+export default function CustomInput({ label, placeholder, value, onChangeText, prefix, isPassword, keyboardType = 'default', editable = true, returnKeyType, onSubmitEditing }: CustomInputProps) {
   const [isSecure, setIsSecure] = useState(isPassword);
 
   return (
@@ -33,6 +35,8 @@ export default function CustomInput({ label, placeholder, value, onChangeText, p
           keyboardType={keyboardType}
           autoCapitalize="none"
           editable={editable}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
         />
 
         {isPassword && (

@@ -5,6 +5,9 @@
   },
   "build": {
     "development": {
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "dev"
+      },
       "developmentClient": true,
       "distribution": "internal",
       "android": {
@@ -12,6 +15,9 @@
       }
     },
     "preview": {
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "dev"
+      },
       "distribution": "internal",
       "android": {
         "buildType": "apk"

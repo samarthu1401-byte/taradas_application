@@ -8,6 +8,7 @@ import GoldRateService from "../services/goldRateService";
 import SchemeService from "../services/schemeService";
 import NotificationService from "../services/notificationService";
 import { avatarService } from "../services/avatarService";
+import { devS3ObjectUrl } from "../config/environment";
 
 export type CustomerProfile = {
   userId: string;
@@ -83,7 +84,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
         }
 
         // 3. Construct permanent public S3 URL (with timestamp for cache busting)
-        targetAvatarUrl = `https://taradasscheme123.s3.ap-south-1.amazonaws.com/avatars/${customer.customerId}.jpg?t=${Date.now()}`;
+        targetAvatarUrl = `${devS3ObjectUrl(`avatars/${customer.customerId}.jpg`)}?t=${Date.now()}`;
       }
 
       // 4. Save public S3 URL in MongoDB database via AppSync mutation

@@ -1,21 +1,21 @@
 {
   "expo": {
-    "name": "Taradas",
-    "slug": "Taradas",
-    "version": "1.0.6",
+    "name": "Taradas Dev",
+    "slug": "taradas-dev",
+    "version": "1.0.7",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "taradas",
+    "scheme": "taradas-dev",
     "userInterfaceStyle": "automatic",
     "ios": {},
     "android": {
-      "versionCode": 7,
+      "versionCode": 8,
       "adaptiveIcon": {
         "backgroundColor": "#AF175F",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.taradas.app",
+      "package": "com.taradas.dev",
       "allowBackup": false
     },
     "web": {
@@ -57,6 +57,9 @@
       "reactCompiler": false
     },
     "extra": {
+      "environment": "dev",
+      "serviceSuffix": "dev",
+      "razorpayMode": "test",
       "router": {},
       "eas": {
         "projectId": "7cdeeed6-1002-4b4e-8964-6c58d447ae75"

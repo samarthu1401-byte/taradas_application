@@ -1,12 +1,11 @@
-// aws-exports.ts
+import { DEV_AWS_RESOURCES } from "./src/config/environment";
 
-// Remove ': ResourcesConfig' or use a more flexible type
 const awsConfig = {
   Auth: {
     Cognito: {
-      userPoolId: "ap-south-1_BCnpX8nNg",
-      userPoolClientId: "5qu71b86bnd7kn395vd6kbvp6j",
-      region: "ap-south-1",
+      userPoolId: DEV_AWS_RESOURCES.userPoolId,
+      userPoolClientId: DEV_AWS_RESOURCES.userPoolClientId,
+      region: DEV_AWS_RESOURCES.region,
       loginWith: {
         username: true,
       },
@@ -14,15 +13,15 @@ const awsConfig = {
   },
   Storage: {
     S3: {
-      bucket: "taradasscheme123",
-      region: "ap-south-1",
+      bucket: DEV_AWS_RESOURCES.bucket,
+      region: DEV_AWS_RESOURCES.region,
     },
   },
   API: {
     GraphQL: {
       endpoint:
-        "https://32ipf5csjjfprksuqqqdmgt2rq.appsync-api.ap-south-1.amazonaws.com/graphql",
-      region: "ap-south-1",
+        DEV_AWS_RESOURCES.graphqlEndpoint,
+      region: DEV_AWS_RESOURCES.region,
       defaultAuthMode: "userPool" as const,
     },
   },

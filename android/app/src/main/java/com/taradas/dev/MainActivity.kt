@@ -1,4 +1,4 @@
-package com.taradas.app
+package com.taradas.dev
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.os.Build

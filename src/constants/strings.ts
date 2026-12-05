@@ -111,7 +111,7 @@ export const STRINGS = {
     verifyOtpBtn: "VERIFY OTP",
 
     resetTitle: "New Password",
-    resetSub: "Create a strong, 12-character password",
+    resetSub: "Create a strong, 8-character minimum password",
     newPassLabel: "NEW PASSWORD",
     newPassPlaceholder: "Enter new password",
     confirmPassLabel: "CONFIRM PASSWORD",
