@@ -23,5 +23,5 @@
     }
   },
   "include": ["src", "vite.config.ts", "index.html"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "src/main.tsx", "src/web"]
 }
