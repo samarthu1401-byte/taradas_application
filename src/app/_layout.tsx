@@ -5,7 +5,8 @@ import { Hub } from "aws-amplify/utils";
 import { Stack, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, StatusBar, View } from "react-native";
+import { ActivityIndicator, Alert, StatusBar, Text, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import awsConfig from "../../aws-exports";
 import { CustomerProvider } from "../context/CustomerContext";
@@ -25,11 +26,13 @@ type AuthView = "login" | "reset" | "new-password" | "setup-mpin" | "unlock-mpin
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <ErrorBoundary>
-        <LayoutContent />
-      </ErrorBoundary>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <ErrorBoundary>
+          <LayoutContent />
+        </ErrorBoundary>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -104,6 +107,16 @@ function LayoutContent() {
 
   const { isDark } = useThemeContext();
   const appStatusBar = <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={THEME.colors.background} />;
+
+  if (bootstrapping) {
+    return (
+      <View style={[globalStyles.rootContainer, { alignItems: "center", justifyContent: "center" }]}>
+        {appStatusBar}
+        <ActivityIndicator color={THEME.colors.goldPrimary} size="large" />
+        <Text style={{ color: THEME.colors.textSecondary, marginTop: 14 }}>Loading Taradas...</Text>
+      </View>
+    );
+  }
 
   if (!authenticated) {
     if (authView === "reset" || authView === "new-password") {
