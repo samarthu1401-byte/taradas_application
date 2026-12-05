@@ -1,3 +1,7 @@
+import * as LocalAuthentication from "expo-local-authentication";
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
+
 const BIOMETRIC_ENABLED_KEY = "taradas.biometrics.enabled.v2";
 const BIOMETRIC_CREDENTIAL_KEY = "taradas.biometrics.credential.v2";
 
@@ -7,9 +11,6 @@ export type BiometricCredential = {
   biometricSecret: string;
 };
 
-<<<<<<< HEAD
-const hasWindow = () => typeof window !== "undefined";
-=======
 export function isUserCancelError(error: any): boolean {
   if (!error) return false;
   if (error.isCanceled) return true;
@@ -22,26 +23,21 @@ export function isUserCancelError(error: any): boolean {
     msg.includes("user_cancel")
   );
 }
->>>>>>> bafeb591a20dd6d4cd55183dfe284afd1b58c333
 
 class BiometricService {
   async isHardwareAvailable(): Promise<boolean> {
-    return false;
+    return await LocalAuthentication.hasHardwareAsync();
   }
 
   async isEnrolled(): Promise<boolean> {
-    return false;
+    return await LocalAuthentication.isEnrolledAsync();
   }
 
-  async getSupportedTypes(): Promise<string[]> {
-    return [];
+  async getSupportedTypes(): Promise<LocalAuthentication.AuthenticationType[]> {
+    return await LocalAuthentication.supportedAuthenticationTypesAsync();
   }
 
   async isEnabled(): Promise<boolean> {
-<<<<<<< HEAD
-    if (!hasWindow()) return false;
-    return window.localStorage.getItem(BIOMETRIC_ENABLED_KEY) === "true";
-=======
     if (Platform.OS === "web") return false;
     try {
       const saved = await SecureStore.getItemAsync(BIOMETRIC_ENABLED_KEY);
@@ -49,26 +45,14 @@ class BiometricService {
     } catch {
       return false;
     }
->>>>>>> bafeb591a20dd6d4cd55183dfe284afd1b58c333
   }
 
   async canUse(): Promise<boolean> {
-    return false;
+    if (Platform.OS === "web") return false;
+    return await this.isHardwareAvailable() && await this.isEnrolled();
   }
 
   async saveCredential(credential: BiometricCredential): Promise<void> {
-<<<<<<< HEAD
-    if (!hasWindow()) return;
-    window.localStorage.setItem(BIOMETRIC_CREDENTIAL_KEY, JSON.stringify(credential));
-    window.localStorage.setItem(BIOMETRIC_ENABLED_KEY, "true");
-  }
-
-  async getCredential(): Promise<BiometricCredential> {
-    if (!hasWindow()) throw new Error("Biometric unlock is not configured. Enable it again from Profile.");
-    const saved = window.localStorage.getItem(BIOMETRIC_CREDENTIAL_KEY);
-    if (!saved) throw new Error("Biometric unlock is not configured. Enable it again from Profile.");
-    return JSON.parse(saved) as BiometricCredential;
-=======
     try {
       await SecureStore.setItemAsync(BIOMETRIC_CREDENTIAL_KEY, JSON.stringify(credential), {
         keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
@@ -100,17 +84,29 @@ class BiometricService {
       }
       throw cause;
     }
->>>>>>> bafeb591a20dd6d4cd55183dfe284afd1b58c333
   }
 
   async clearCredential(): Promise<void> {
-    if (!hasWindow()) return;
-    window.localStorage.removeItem(BIOMETRIC_CREDENTIAL_KEY);
-    window.localStorage.removeItem(BIOMETRIC_ENABLED_KEY);
+    await SecureStore.deleteItemAsync(BIOMETRIC_CREDENTIAL_KEY).catch(() => undefined);
+    await SecureStore.deleteItemAsync(BIOMETRIC_ENABLED_KEY).catch(() => undefined);
   }
 
   async authenticate(): Promise<boolean> {
-    return false;
+    if (Platform.OS === "web") return false;
+
+    const hasHardware = await this.isHardwareAvailable();
+    const isEnrolled = await this.isEnrolled();
+
+    if (!hasHardware || !isEnrolled) return false;
+
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: "Authenticate to unlock Taradas",
+      fallbackLabel: "Use Passcode",
+      cancelLabel: "Cancel",
+      disableDeviceFallback: false,
+    });
+
+    return result.success;
   }
 }
 
